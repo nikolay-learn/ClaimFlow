@@ -3,6 +3,7 @@ using ClaimFlow.Api.Data;
 using ClaimFlow.Api.Domain;
 using ClaimFlow.Api.Features.Claims;
 using ClaimFlow.Api.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,6 +19,12 @@ builder.Services.AddLogging();
 
 builder.Services.AddOptions<ClaimRulesOptions>().BindConfiguration(ClaimRulesOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
 
+var claimsDb = builder.Configuration.GetConnectionString("ClaimsDb");
+if (!string.IsNullOrWhiteSpace(claimsDb))
+{
+    builder.Services.AddDbContext<ClaimFlowDbContext>(options => options.UseNpgsql(claimsDb));
+}
+
 var app = builder.Build();
 
 app.UseMiddleware<RequestTimingMiddleware>();
@@ -31,7 +38,7 @@ if (app.Environment.IsDevelopment())
     app.MapGet("/debug/config-sources", (IConfiguration config) => ((IConfigurationRoot)config).Providers.Select(p => p.ToString()).ToList());
 }
 
-if (!string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("ClaimsDb")))
+if (!string.IsNullOrWhiteSpace(claimsDb))
 {
     app.Logger.ClaimdDbConfigured();
 }

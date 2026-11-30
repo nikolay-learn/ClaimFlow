@@ -6,7 +6,7 @@ namespace ClaimFlow.Api.Domain;
 /// </summary>
 public sealed class Claim
 {
-    public Guid Id { get; } = Guid.CreateVersion7();
+    public Guid Id { get; private init; } = Guid.CreateVersion7();
 
     public required string PolicyNumber { get; init; }
     public required string Description { get; init; }
@@ -15,7 +15,7 @@ public sealed class Claim
     public ClaimStatus Status { get; private set; } = ClaimStatus.Submitted;
 
     public string? ReviewerNote { get; private set; }
-    public DateTimeOffset CreatedAt { get; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset CreatedAt { get; private init; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? PaidAt { get; private set; }
 
     public void StartReview()
@@ -54,9 +54,7 @@ public sealed class Claim
     {
         if (!allowed.Contains(Status))
         {
-            throw new ClaimRuleViolationException(
-                $"Claim {Id} is {Status}; this action needs {string.Join(" or ", allowed)}"
-            );
+            throw new ClaimRuleViolationException($"Claim {Id} is {Status}; this action needs {string.Join(" or ", allowed)}");
         }
     }
 }
