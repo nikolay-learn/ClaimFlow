@@ -49,10 +49,7 @@ public static class ClaimEndpoints
         Guid id,
         IClaimRepository repository,
         CancellationToken cancellationToken
-    ) =>
-        await repository.FindAsync(id, cancellationToken) is { } claim
-            ? TypedResults.Ok(ClaimResponse.From(claim))
-            : TypedResults.NotFound();
+    ) => await repository.FindAsync(id, cancellationToken) is { } claim ? TypedResults.Ok(ClaimResponse.From(claim)) : TypedResults.NotFound();
 
     private static async Task<Created<ClaimResponse>> CreateClaim(
         CreateClaimRequest request,
@@ -70,6 +67,8 @@ public static class ClaimEndpoints
         };
 
         await repository.AddAsync(claim, cancellationToken);
+        await repository.SaveChangesAsync(cancellationToken);
+
         logger.ClaimSubmitted(claim.Id, claim.PolicyNumber, claim.ClaimedAmount);
         return TypedResults.Created($"/claims/{claim.Id}", ClaimResponse.From(claim));
     }
@@ -89,6 +88,8 @@ public static class ClaimEndpoints
         }
 
         claim.Approve(request.Note);
+        await repository.SaveChangesAsync(cancellationToken);
+
         logger.ClaimApproved(claim.Id);
         return TypedResults.Ok(ClaimResponse.From(claim));
     }
@@ -108,15 +109,14 @@ public static class ClaimEndpoints
         }
 
         claim.Reject(request.Reason);
+        await repository.SaveChangesAsync(cancellationToken);
+
         logger.ClaimRejected(claim.Id, request.Reason);
         return TypedResults.Ok(ClaimResponse.From(claim));
     }
 
-    private static async Task<Results<NoContent, NotFound>> DeleteClaim(
-        Guid id,
-        IClaimRepository repository,
-        CancellationToken cancellationToken
-    ) => await repository.RemoveAsync(id, cancellationToken) ? TypedResults.NoContent() : TypedResults.NotFound();
+    private static async Task<Results<NoContent, NotFound>> DeleteClaim(Guid id, IClaimRepository repository, CancellationToken cancellationToken) =>
+        await repository.RemoveAsync(id, cancellationToken) ? TypedResults.NoContent() : TypedResults.NotFound();
 
     private static async Task<Ok<DashboardResponse>> Dashboard(IClaimRepository repository, CancellationToken cancellationToken)
     {

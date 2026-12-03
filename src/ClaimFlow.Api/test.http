@@ -1,3 +1,5 @@
+GET http://localhost:5088/claims
+
 GET http://localhost:5088/claims/queue
 
 ###
@@ -6,8 +8,8 @@ GET http://localhost:5088/policies/POL-1/claims
 
 ###
 
-# POST http://localhost:5088/claims
-POST http://localhost:5000/claims
+POST http://localhost:5088/claims
+# POST http://localhost:5000/claims
 Content-Type: application/json
 X-Correlation-Id: demo-42
 
@@ -19,3 +21,5 @@ X-Correlation-Id: demo-42
 }
 
 ###
+
+GET http://localhost:5088/claims/01a23df2-a765-7d4e-91c3-923f97fd9b4f

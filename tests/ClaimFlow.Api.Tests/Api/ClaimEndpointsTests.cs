@@ -10,7 +10,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace ClaimFlow.Api.Tests.Api;
 
-public class ClaimEndpointsTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public class ClaimEndpointsTests(ClaimFlowApiFactory factory) : IClassFixture<ClaimFlowApiFactory>
 {
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 

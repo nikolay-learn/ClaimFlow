@@ -14,18 +14,30 @@ builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddValidation();
 builder.Services.AddExceptionHandler<ClaimRuleExceptionHandler>();
-builder.Services.AddSingleton<IClaimRepository, InMemoryClaimRepository>();
 builder.Services.AddLogging();
 
 builder.Services.AddOptions<ClaimRulesOptions>().BindConfiguration(ClaimRulesOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
 
-var claimsDb = builder.Configuration.GetConnectionString("ClaimsDb");
-if (!string.IsNullOrWhiteSpace(claimsDb))
+string? claimsDb = builder.Configuration.GetConnectionString("ClaimsDb");
+bool useDatabase = !string.IsNullOrWhiteSpace(claimsDb);
+if (useDatabase)
 {
     builder.Services.AddDbContext<ClaimFlowDbContext>(options => options.UseNpgsql(claimsDb));
+    builder.Services.AddScoped<IClaimRepository, EfClaimRepository>();
+}
+else
+{
+    builder.Services.AddSingleton<IClaimRepository, InMemoryClaimRepository>();
 }
 
 var app = builder.Build();
+
+app.Logger.StorageSelected(useDatabase ? "PostgreSQL" : "in-memory");
+
+if (useDatabase && app.Environment.IsDevelopment())
+{
+    await DatabaseInitializer.MigrateAndSeedAsync(app.Services);
+}
 
 app.UseMiddleware<RequestTimingMiddleware>();
 app.UseExceptionHandler();
@@ -36,11 +48,6 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 
     app.MapGet("/debug/config-sources", (IConfiguration config) => ((IConfigurationRoot)config).Providers.Select(p => p.ToString()).ToList());
-}
-
-if (!string.IsNullOrWhiteSpace(claimsDb))
-{
-    app.Logger.ClaimdDbConfigured();
 }
 
 app.MapGet("/", () => "ClaimFlow API is running");
