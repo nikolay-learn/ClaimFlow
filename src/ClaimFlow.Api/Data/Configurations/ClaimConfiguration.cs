@@ -24,5 +24,14 @@ public sealed class ClaimConfiguration : IEntityTypeConfiguration<Claim>
 
         builder.HasIndex(c => c.Status);
         builder.HasIndex(c => c.PolicyNumber);
+
+        // Every claim must belong to an existing policy. The database enforces it with a
+        // foreign key on PolicyNumber; the Claim class needs no navigation property for that.
+        builder
+            .HasOne<Policy>()
+            .WithMany()
+            .HasForeignKey(c => c.PolicyNumber)
+            .HasPrincipalKey(p => p.PolicyNumber)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

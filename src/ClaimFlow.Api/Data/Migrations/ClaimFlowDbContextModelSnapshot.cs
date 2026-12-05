@@ -70,6 +70,60 @@ namespace ClaimFlow.Api.Data.Migrations
                             t.HasCheckConstraint("ck_claims_amount_positive", "\"ClaimedAmount\" > 0");
                         });
                 });
+
+            modelBuilder.Entity("ClaimFlow.Api.Domain.Policy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("CoverageLimit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("Deductible")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("HolderName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("PolicyNumber")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("ProductLine")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("poicies", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_policies_dates", "\"EndDate\" >= \"StartDate\"");
+
+                            t.HasCheckConstraint("ck_policies_money", "\"Deductible\" >= 0 AND \"CoverageLimit\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Domain.Claim", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Domain.Policy", null)
+                        .WithMany()
+                        .HasForeignKey("PolicyNumber")
+                        .HasPrincipalKey("PolicyNumber")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
 #pragma warning restore 612, 618
         }
     }

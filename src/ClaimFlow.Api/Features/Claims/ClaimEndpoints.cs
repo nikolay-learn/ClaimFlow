@@ -13,11 +13,12 @@ public static class ClaimEndpoints
 
         group.MapGet("/", ListClaims);
         group.MapGet("/stats", GetStats);
-        group.MapGet("/{id:guid}", GetClaim);
         group.MapPost("/", CreateClaim);
+        group.MapGet("/{id:guid}", GetClaim);
         group.MapPost("/{id:guid}/approve", ApproveClaim);
         group.MapPost("/{id:guid}/reject", RejectClaim);
         group.MapDelete("/{id:guid}", DeleteClaim);
+        group.MapGet("/{id:guid}/payout-estimate", GetPayoutEstimate);
         group.MapGet("/dashboard", Dashboard);
 
         return app;
@@ -51,13 +52,35 @@ public static class ClaimEndpoints
         CancellationToken cancellationToken
     ) => await repository.FindAsync(id, cancellationToken) is { } claim ? TypedResults.Ok(ClaimResponse.From(claim)) : TypedResults.NotFound();
 
-    private static async Task<Created<ClaimResponse>> CreateClaim(
+    private static async Task<Results<Created<ClaimResponse>, ValidationProblem>> CreateClaim(
         CreateClaimRequest request,
         IClaimRepository repository,
+        IPolicyRepository policies,
         ILogger<Claim> logger,
         CancellationToken cancellationToken = default
     )
     {
+        var policy = await policies.FindByNumberAsync(request.PolicyNumber, cancellationToken);
+        if (policy is null)
+        {
+            return TypedResults.ValidationProblem(
+                new Dictionary<string, string[]> { [nameof(request.PolicyNumber)] = [$"Policy {request.PolicyNumber} does not exist."] }
+            );
+        }
+
+        if (!policy.Covers(request.IncidentDate))
+        {
+            return TypedResults.ValidationProblem(
+                new Dictionary<string, string[]>
+                {
+                    [nameof(request.IncidentDate)] =
+                    [
+                        $"Policy {request.PolicyNumber} covers {policy.StartDate:yyyy-MM-dd} to {policy.EndDate:yyyy-MM-dd}",
+                    ],
+                }
+            );
+        }
+
         var claim = new Claim
         {
             PolicyNumber = request.PolicyNumber,
@@ -127,8 +150,36 @@ public static class ClaimEndpoints
 
         return TypedResults.Ok(new DashboardResponse(submitted.Result.Count, inReview.Result.Count));
     }
+
+    private static async Task<Results<Ok<PayoutEstimateResponse>, NotFound>> GetPayoutEstimate(
+        Guid id,
+        IClaimRepository repository,
+        IPolicyRepository policies,
+        CancellationToken cancellationToken
+    )
+    {
+        if (
+            await repository.FindAsync(id, cancellationToken) is not { } claim
+            || await policies.FindByNumberAsync(claim.PolicyNumber, cancellationToken) is not { } policy
+        )
+        {
+            return TypedResults.NotFound();
+        }
+
+        return TypedResults.Ok(
+            new PayoutEstimateResponse(
+                claim.Id,
+                claim.ClaimedAmount,
+                policy.Deductible,
+                policy.CoverageLimit,
+                policy.EstimatePayout(claim.ClaimedAmount)
+            )
+        );
+    }
 }
 
 public sealed record ClaimStatsRow(ClaimStatus Status, int Count, decimal TotalClaimed);
 
 public sealed record DashboardResponse(int Submitted, int InReview);
+
+public sealed record PayoutEstimateResponse(Guid ClaimId, decimal ClaimedAmount, decimal Deductible, decimal CoverageLimit, decimal EstimatedPayout);

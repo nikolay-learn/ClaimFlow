@@ -24,10 +24,12 @@ if (useDatabase)
 {
     builder.Services.AddDbContext<ClaimFlowDbContext>(options => options.UseNpgsql(claimsDb));
     builder.Services.AddScoped<IClaimRepository, EfClaimRepository>();
+    builder.Services.AddScoped<IPolicyRepository, EfPolicyRepository>();
 }
 else
 {
     builder.Services.AddSingleton<IClaimRepository, InMemoryClaimRepository>();
+    builder.Services.AddSingleton<IPolicyRepository, InMemoryPolicyRepository>();
 }
 
 var app = builder.Build();
@@ -63,22 +65,6 @@ app.MapGet(
                 environment = app.Environment.EnvironmentName,
             }
         )
-);
-
-app.MapGet(
-    "/payout",
-    ([Range(0, double.MaxValue)] decimal amount, [Range(0, double.MaxValue)] decimal deductible, [Range(0, double.MaxValue)] decimal limit) =>
-    {
-        var payout = PayoutCalculator.Calculate(amount, deductible, limit);
-        return new
-        {
-            amount,
-            deductible,
-            limit,
-            payout,
-            size = PayoutCalculator.Classify(amount),
-        };
-    }
 );
 
 app.MapGet(

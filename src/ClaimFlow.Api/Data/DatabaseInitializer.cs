@@ -11,6 +11,12 @@ public static class DatabaseInitializer
 
         await db.Database.MigrateAsync(cancellationToken);
 
+        if (!await db.Policies.AnyAsync(cancellationToken))
+        {
+            db.Policies.AddRange(SeedData.Policies());
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
         if (!await db.Claims.AnyAsync(cancellationToken))
         {
             db.Claims.AddRange(SeedData.Claims());
