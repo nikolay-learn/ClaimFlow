@@ -15,21 +15,14 @@ public sealed class InMemoryClaimRepository : IClaimRepository
         }
     }
 
-    public Task<IReadOnlyList<Claim>> ListAsync(
-        ClaimStatus? status = null,
-        CancellationToken cancellationToken = default
-    )
+    public Task<IReadOnlyList<Claim>> ListAsync(ClaimStatus? status = null, CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<Claim> result = _claims
-            .Values.Where(c => status is null || c.Status == status)
-            .OrderByDescending(c => c.IncidentDate)
-            .ToList();
+        IReadOnlyList<Claim> result = _claims.Values.Where(c => status is null || c.Status == status).OrderByDescending(c => c.IncidentDate).ToList();
 
         return Task.FromResult(result);
     }
 
-    public Task<Claim?> FindAsync(Guid id, CancellationToken cancellationToken = default) =>
-        Task.FromResult(_claims.GetValueOrDefault(id));
+    public Task<Claim?> FindAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(_claims.GetValueOrDefault(id));
 
     public Task AddAsync(Claim claim, CancellationToken cancellationToken = default)
     {
@@ -37,6 +30,7 @@ public sealed class InMemoryClaimRepository : IClaimRepository
         return Task.CompletedTask;
     }
 
-    public Task<bool> RemoveAsync(Guid id, CancellationToken cancellationToken = default) =>
-        Task.FromResult(_claims.TryRemove(id, out _));
+    public Task<bool> RemoveAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(_claims.TryRemove(id, out _));
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 }

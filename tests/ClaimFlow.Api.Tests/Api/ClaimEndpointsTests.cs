@@ -10,7 +10,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace ClaimFlow.Api.Tests.Api;
 
-public class ClaimEndpointsTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public class ClaimEndpointsTests(ClaimFlowApiFactory factory) : IClassFixture<ClaimFlowApiFactory>
 {
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -21,10 +21,37 @@ public class ClaimEndpointsTests(WebApplicationFactory<Program> factory) : IClas
     private static DateOnly DaysAgo(int days) => DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-days);
 
     [Fact]
+    public async Task Claim_on_unknown_policy_returns_400()
+    {
+        var request = new CreateClaimRequest("POL-999999", "Claim with unknown policy", 1000m, DaysAgo(2));
+
+        var response = await _client.PostAsJsonAsync("/claims", request, Ct);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("PolicyNumber", problem!.Errors.Keys);
+    }
+
+    [Fact]
+    public async Task Payout_estimate_uses_the_policy_deductible_and_limit()
+    {
+        var created = await _client.PostAsJsonAsync(
+            "/claims",
+            new CreateClaimRequest("POL-300555", "Water leak in the bathroom ceiling", 900m, DaysAgo(2)),
+            Ct
+        );
+        var claim = await created.Content.ReadFromJsonAsync<ClaimResponse>(_json, Ct);
+
+        var estimate = await _client.GetFromJsonAsync<PayoutEstimateResponse>($"/claims/{claim!.Id}/payout-estimate", _json, Ct);
+
+        Assert.Equal(600m, estimate!.EstimatedPayout);
+    }
+
+    [Fact]
     public async Task Created_claim_can_be_fetched_by_id()
     {
         // Arrange
-        var request = new CreateClaimRequest("POL-123456", "Water leak in the bathroom ceiling", 900m, DaysAgo(2));
+        var request = new CreateClaimRequest("POL-420017", "Water leak in the bathroom ceiling", 900m, DaysAgo(2));
 
         // Act
         HttpResponseMessage created = await _client.PostAsJsonAsync("/claims/", request, Ct);
