@@ -19,6 +19,15 @@ public sealed class EfClaimRepository(ClaimFlowDbContext db) : IClaimRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Claim>> ListByPolicyAsync(string policyNumber, CancellationToken cancellationToken = default)
+    {
+        return await db
+            .Claims.AsNoTracking()
+            .Where(c => c.PolicyNumber == policyNumber)
+            .OrderByDescending(c => c.IncidentDate)
+            .ToListAsync(cancellationToken);
+    }
+
     public Task<Claim?> FindAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return db.Claims.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);

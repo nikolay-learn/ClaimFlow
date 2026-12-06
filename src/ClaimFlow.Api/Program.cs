@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using ClaimFlow.Api.Data;
 using ClaimFlow.Api.Domain;
 using ClaimFlow.Api.Features.Claims;
+using ClaimFlow.Api.Features.Policies;
 using ClaimFlow.Api.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -76,5 +77,6 @@ app.MapGet(
 );
 
 app.MapClaimEndpoints();
+app.MapPolicyEndpoints();
 
 app.Run();

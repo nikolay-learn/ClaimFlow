@@ -22,6 +22,12 @@ public sealed class InMemoryClaimRepository : IClaimRepository
         return Task.FromResult(result);
     }
 
+    public Task<IReadOnlyList<Claim>> ListByPolicyAsync(string policyNumber, CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<Claim> result = _claims.Values.Where(c => c.PolicyNumber == policyNumber).OrderByDescending(c => c.IncidentDate).ToList();
+        return Task.FromResult(result);
+    }
+
     public Task<Claim?> FindAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(_claims.GetValueOrDefault(id));
 
     public Task AddAsync(Claim claim, CancellationToken cancellationToken = default)
