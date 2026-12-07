@@ -15,6 +15,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddValidation();
 builder.Services.AddExceptionHandler<ClaimRuleExceptionHandler>();
+builder.Services.AddExceptionHandler<ConcurrencyExceptionHandler>();
 builder.Services.AddLogging();
 
 builder.Services.AddOptions<ClaimRulesOptions>().BindConfiguration(ClaimRulesOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
@@ -23,7 +24,11 @@ string? claimsDb = builder.Configuration.GetConnectionString("ClaimsDb");
 bool useDatabase = !string.IsNullOrWhiteSpace(claimsDb);
 if (useDatabase)
 {
-    builder.Services.AddDbContext<ClaimFlowDbContext>(options => options.UseNpgsql(claimsDb));
+    builder.Services.AddDbContext<ClaimFlowDbContext>(options =>
+        options
+            .UseNpgsql(claimsDb) //
+            .AddInterceptors(new TimestampPrecisionInterceptor())
+    );
     builder.Services.AddScoped<IClaimRepository, EfClaimRepository>();
     builder.Services.AddScoped<IPolicyRepository, EfPolicyRepository>();
 }
@@ -37,7 +42,7 @@ var app = builder.Build();
 
 app.Logger.StorageSelected(useDatabase ? "PostgreSQL" : "in-memory");
 
-if (useDatabase && app.Environment.IsDevelopment())
+if (useDatabase && (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing")))
 {
     await DatabaseInitializer.MigrateAndSeedAsync(app.Services);
 }

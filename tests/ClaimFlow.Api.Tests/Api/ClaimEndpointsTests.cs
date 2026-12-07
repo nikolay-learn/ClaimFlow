@@ -152,9 +152,15 @@ public class ClaimEndpointsTests(ClaimFlowApiFactory factory) : IClassFixture<Cl
         using var customFactory = factory.WithWebHostBuilder(builder => builder.UseSetting("ClaimRules:MaxNotesLength", maxLength + ""));
 
         var _client = customFactory.CreateClient();
-        var submitted = await _client.GetFromJsonAsync<List<ClaimResponse>>("/claims?status=Submitted", _json, Ct);
 
-        var response = await _client.PostAsJsonAsync($"/claims/{submitted![0].Id}/reject", new RejectClaimRequest(reason), Ct);
+        var createResponse = await _client.PostAsJsonAsync(
+            "/claims",
+            new CreateClaimRequest("POL-123456", "Claim to test too long reason", 1000m, DaysAgo(2)),
+            Ct
+        );
+        var claim = await createResponse.Content.ReadFromJsonAsync<ClaimResponse>(_json, Ct);
+
+        var response = await _client.PostAsJsonAsync($"/claims/{claim!.Id}/reject", new RejectClaimRequest(reason), Ct);
 
         if (shouldBeValid)
         {
