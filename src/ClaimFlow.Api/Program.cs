@@ -24,7 +24,11 @@ string? claimsDb = builder.Configuration.GetConnectionString("ClaimsDb");
 bool useDatabase = !string.IsNullOrWhiteSpace(claimsDb);
 if (useDatabase)
 {
-    builder.Services.AddDbContext<ClaimFlowDbContext>(options => options.UseNpgsql(claimsDb));
+    builder.Services.AddDbContext<ClaimFlowDbContext>(options =>
+        options
+            .UseNpgsql(claimsDb) //
+            .AddInterceptors(new TimestampPrecisionInterceptor())
+    );
     builder.Services.AddScoped<IClaimRepository, EfClaimRepository>();
     builder.Services.AddScoped<IPolicyRepository, EfPolicyRepository>();
 }
