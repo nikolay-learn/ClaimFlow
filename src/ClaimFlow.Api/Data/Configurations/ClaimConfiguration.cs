@@ -19,8 +19,8 @@ public sealed class ClaimConfiguration : IEntityTypeConfiguration<Claim>
         builder.Property(c => c.IncidentDate);
         builder.Property(c => c.ReviewerNote).HasMaxLength(500);
         builder.Property(c => c.CreatedAt);
-
         builder.Property(c => c.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property<uint>("Version").IsRowVersion();
 
         builder.HasIndex(c => c.Status);
         builder.HasIndex(c => c.PolicyNumber);

@@ -19,6 +19,17 @@ public static class SeedData
 
         yield return new Policy
         {
+            PolicyNumber = "POL-123456",
+            ProductLine = ProductLine.Motor,
+            HolderName = "Driver Petrovich",
+            CoverageLimit = 7600,
+            Deductible = 13,
+            StartDate = DateOnly.MinValue,
+            EndDate = DateOnly.MaxValue,
+        };
+
+        yield return new Policy
+        {
             PolicyNumber = "POL-300555",
             ProductLine = ProductLine.Home,
             HolderName = "Mariah Carry",
