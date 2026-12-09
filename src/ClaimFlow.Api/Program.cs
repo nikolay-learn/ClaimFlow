@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
 using ClaimFlow.Api.Data;
 using ClaimFlow.Api.Domain;
 using ClaimFlow.Api.Features.Claims;
@@ -17,6 +18,9 @@ builder.Services.AddValidation();
 builder.Services.AddExceptionHandler<ClaimRuleExceptionHandler>();
 builder.Services.AddExceptionHandler<ConcurrencyExceptionHandler>();
 builder.Services.AddLogging();
+
+builder.Services.AddAuthentication("Bearer").AddJwtBearer();
+builder.Services.AddAuthorization();
 
 builder.Services.AddOptions<ClaimRulesOptions>().BindConfiguration(ClaimRulesOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
 
@@ -49,6 +53,8 @@ if (useDatabase && (app.Environment.IsDevelopment() || app.Environment.IsEnviron
 
 app.UseMiddleware<RequestTimingMiddleware>();
 app.UseExceptionHandler();
+app.UseAuthentication();
+app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
@@ -78,6 +84,18 @@ app.MapGet(
     () =>
     {
         throw new InvalidOperationException("Database password is hunter2");
+    }
+);
+
+app.MapGet(
+    "/me",
+    (ClaimsPrincipal user) =>
+    {
+        return new
+        {
+            User = user.Identity?.Name ?? "Anonymous", //
+            Roles = user.FindAll(ClaimTypes.Role).Select(c => c.Value),
+        };
     }
 );
 

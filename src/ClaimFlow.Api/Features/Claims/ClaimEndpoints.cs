@@ -9,7 +9,7 @@ public static class ClaimEndpoints
 {
     public static IEndpointRouteBuilder MapClaimEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/claims").WithTags("Claims");
+        var group = app.MapGroup("/claims").WithTags("Claims").RequireAuthorization();
 
         group.MapGet("/", ListClaims);
         group.MapGet("/stats", GetStats);

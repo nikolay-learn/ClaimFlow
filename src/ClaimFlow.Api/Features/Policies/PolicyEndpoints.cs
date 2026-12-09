@@ -10,7 +10,7 @@ public static class PolicyEndpoint
 {
     public static IEndpointRouteBuilder MapPolicyEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/policies").WithTags("Policies");
+        var group = app.MapGroup("/policies").WithTags("Policies").RequireAuthorization();
 
         group.MapGet("/{policyNumber}", GetPolicy);
         group.MapGet("/{policyNumber}/claims", GetClaimsForPolicy);

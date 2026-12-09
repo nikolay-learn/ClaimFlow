@@ -16,14 +16,15 @@ public class ConcurrencyTests(ClaimFlowApiFactory factory) : IClassFixture<Claim
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
+    private HttpClient _adjuster = factory.CreateClientAs("adjuster-1", "adjuster");
+
     private static DateOnly DaysAgo(int days) => DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-days);
 
     [Fact]
     public async Task Second_adjuster_saving_a_stale_claim_gets_a_concurrency_exception()
     {
         // Arrange: a fresh claim, loaded by two "adjusters" (two scopes = two DbContexts)
-        var client = factory.CreateClient();
-        var created = await client.PostAsJsonAsync(
+        var created = await _adjuster.PostAsJsonAsync(
             "/claims",
             new CreateClaimRequest("POL-123456", "Burst pipe flooded the hallway", 1_800m, DaysAgo(1)),
             Ct

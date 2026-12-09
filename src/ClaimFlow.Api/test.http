@@ -1,15 +1,19 @@
-GET http://localhost:5088/claims
+@token_customer = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1bmlxdWVfbmFtZSI6ImN1c3RvbWVyIiwic3ViIjoiY3VzdG9tZXIiLCJqdGkiOiJmYWE4YjBjOSIsInJvbGUiOiJjdXN0b21lciIsImF1ZCI6WyJodHRwOi8vbG9jYWxob3N0OjUwODgiLCJodHRwczovL2xvY2FsaG9zdDo3MjU4Il0sIm5iZiI6MTc5NjczOTE0MSwiZXhwIjoxODA0NTE1MTQxLCJpYXQiOjE3OTY3MzkxNDEsImlzcyI6ImRvdG5ldC11c2VyLWp3dHMifQ.VoVyQI3Y98plcrxC3MhgkvoNHkELqiTQG3R-zipwzqo
+@token_adjuster = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1bmlxdWVfbmFtZSI6ImFkanVzdGVyIiwic3ViIjoiYWRqdXN0ZXIiLCJqdGkiOiJhNTMyYzlmMyIsInJvbGUiOiJhZGp1c3RlciIsImF1ZCI6WyJodHRwOi8vbG9jYWxob3N0OjUwODgiLCJodHRwczovL2xvY2FsaG9zdDo3MjU4Il0sIm5iZiI6MTc5NjczOTE1NCwiZXhwIjoxODA0NTE1MTU0LCJpYXQiOjE3OTY3MzkxNTUsImlzcyI6ImRvdG5ldC11c2VyLWp3dHMifQ.xF7-1DNHjAIJ0OOL7FAxPNuX4pRhjGDBETdFsjAnKL8
 
-GET http://localhost:5088/claims/queue
+GET http://localhost:5088/claims
+Authorization: Bearer {{token_customer}}
 
 ###
 
 GET http://localhost:5088/policies/POL-1/claims
+Authorization: Bearer {{token_customer}}
 
 ###
 
 POST http://localhost:5088/claims
 # POST http://localhost:5000/claims
+Authorization: Bearer {{token_customer}}
 Content-Type: application/json
 X-Correlation-Id: demo-42
 
@@ -23,3 +27,12 @@ X-Correlation-Id: demo-42
 ###
 
 GET http://localhost:5088/claims/01a23df2-a765-7d4e-91c3-923f97fd9b4f
+Authorization: Bearer {{token_customer}}
+
+###
+GET http://localhost:5088/health
+
+###
+
+GET http://localhost:5088/me
+Authorization: Bearer {{token_adjuster}}
