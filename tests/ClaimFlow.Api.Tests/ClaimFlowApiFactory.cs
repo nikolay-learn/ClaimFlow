@@ -1,5 +1,8 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 
 namespace ClaimFlow.Api.Tests;
@@ -15,11 +18,29 @@ public sealed class ClaimFlowApiFactory : WebApplicationFactory<Program>, IAsync
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:ClaimsDb", _database.GetConnectionString());
+
+        // replace JWT validation with the test scheme for every request
+        builder.ConfigureTestServices(services =>
+            services
+                .AddAuthentication(TestAuthHandler.SchemeName)
+                .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(TestAuthHandler.SchemeName, _ => { })
+        );
     }
 
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
         await _database.DisposeAsync();
+    }
+}
+
+public static class ClaimFlowApiFactoryExtensions
+{
+    public static HttpClient CreateClientAs(this WebApplicationFactory<Program> factory, string userId, params string[] roles)
+    {
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add(TestAuthHandler.UserHeader, userId);
+        client.DefaultRequestHeaders.Add(TestAuthHandler.RolesHeader, string.Join(",", roles));
+        return client;
     }
 }

@@ -14,35 +14,43 @@ public class ClaimEndpointsTests(ClaimFlowApiFactory factory) : IClassFixture<Cl
 {
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
-    private readonly HttpClient _client = factory.CreateClient();
+    private readonly HttpClient _adjuster = factory.CreateClientAs("adjuster-1", "adjuster");
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private static DateOnly DaysAgo(int days) => DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-days);
 
     [Fact]
+    public async Task Anonymous_caller_gets_401()
+    {
+        HttpResponseMessage response = await factory.CreateClient().GetAsync("/claims", Ct);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Claim_on_unknown_policy_returns_400()
     {
         var request = new CreateClaimRequest("POL-999999", "Claim with unknown policy", 1000m, DaysAgo(2));
 
-        var response = await _client.PostAsJsonAsync("/claims", request, Ct);
-        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(Ct);
-
+        var response = await _adjuster.PostAsJsonAsync("/claims", request, Ct);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(Ct);
         Assert.Contains("PolicyNumber", problem!.Errors.Keys);
     }
 
     [Fact]
     public async Task Payout_estimate_uses_the_policy_deductible_and_limit()
     {
-        var created = await _client.PostAsJsonAsync(
+        var created = await _adjuster.PostAsJsonAsync(
             "/claims",
             new CreateClaimRequest("POL-300555", "Water leak in the bathroom ceiling", 900m, DaysAgo(2)),
             Ct
         );
         var claim = await created.Content.ReadFromJsonAsync<ClaimResponse>(_json, Ct);
 
-        var estimate = await _client.GetFromJsonAsync<PayoutEstimateResponse>($"/claims/{claim!.Id}/payout-estimate", _json, Ct);
+        var estimate = await _adjuster.GetFromJsonAsync<PayoutEstimateResponse>($"/claims/{claim!.Id}/payout-estimate", _json, Ct);
 
         Assert.Equal(600m, estimate!.EstimatedPayout);
     }
@@ -54,9 +62,9 @@ public class ClaimEndpointsTests(ClaimFlowApiFactory factory) : IClassFixture<Cl
         var request = new CreateClaimRequest("POL-420017", "Water leak in the bathroom ceiling", 900m, DaysAgo(2));
 
         // Act
-        HttpResponseMessage created = await _client.PostAsJsonAsync("/claims/", request, Ct);
+        HttpResponseMessage created = await _adjuster.PostAsJsonAsync("/claims/", request, Ct);
         var body = await created.Content.ReadFromJsonAsync<ClaimResponse>(_json, Ct);
-        var fetched = await _client.GetFromJsonAsync<ClaimResponse>($"/claims/{body!.Id}", _json, Ct);
+        var fetched = await _adjuster.GetFromJsonAsync<ClaimResponse>($"/claims/{body!.Id}", _json, Ct);
 
         // Assert
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
@@ -72,7 +80,7 @@ public class ClaimEndpointsTests(ClaimFlowApiFactory factory) : IClassFixture<Cl
         var request = new CreateClaimRequest("Bad", "short", 0.0m, DaysAgo(0));
 
         // Act
-        HttpResponseMessage response = await _client.PostAsJsonAsync("/claims", request, Ct);
+        HttpResponseMessage response = await _adjuster.PostAsJsonAsync("/claims", request, Ct);
         var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(Ct);
 
         // Assert
@@ -83,9 +91,13 @@ public class ClaimEndpointsTests(ClaimFlowApiFactory factory) : IClassFixture<Cl
     [Fact]
     public async Task Approving_a_rejected_claim_returns_409()
     {
-        var rejected = await _client.GetFromJsonAsync<List<ClaimResponse>>("/claims?status=Rejected", _json, Ct);
+        var rejected = await _adjuster.GetFromJsonAsync<List<ClaimResponse>>("/claims?status=Rejected", _json, Ct);
 
-        HttpResponseMessage response = await _client.PostAsJsonAsync($"/claims/{rejected![0].Id}/approve", new ReviewClaimRequest("Looks fine"), Ct);
+        HttpResponseMessage response = await _adjuster.PostAsJsonAsync(
+            $"/claims/{rejected![0].Id}/approve",
+            new ReviewClaimRequest("Looks fine"),
+            Ct
+        );
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
@@ -93,7 +105,7 @@ public class ClaimEndpointsTests(ClaimFlowApiFactory factory) : IClassFixture<Cl
     [Fact]
     public async Task Unknown_claim_returns_404()
     {
-        HttpResponseMessage response = await _client.GetAsync($"/claims/{Guid.NewGuid()}", Ct);
+        HttpResponseMessage response = await _adjuster.GetAsync($"/claims/{Guid.NewGuid()}", Ct);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -106,9 +118,9 @@ public class ClaimEndpointsTests(ClaimFlowApiFactory factory) : IClassFixture<Cl
     [InlineData("      ")]
     public async Task Rejecting_claim_with_empty_or_short_reason_returns_400_with_error_for_Reason(string reason)
     {
-        var submitted = await _client.GetFromJsonAsync<List<ClaimResponse>>("/claims?status=Submitted", _json, Ct);
+        var submitted = await _adjuster.GetFromJsonAsync<List<ClaimResponse>>("/claims?status=Submitted", _json, Ct);
 
-        HttpResponseMessage response = await _client.PostAsJsonAsync($"/claims/{submitted![0].Id}/reject", new RejectClaimRequest(reason), Ct);
+        HttpResponseMessage response = await _adjuster.PostAsJsonAsync($"/claims/{submitted![0].Id}/reject", new RejectClaimRequest(reason), Ct);
 
         var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(Ct);
 
@@ -121,9 +133,9 @@ public class ClaimEndpointsTests(ClaimFlowApiFactory factory) : IClassFixture<Cl
     [InlineData(" 1234")]
     public async Task Rejecting_claim_is_allowed_only_with_enough_Reason_length(string reason)
     {
-        var submitted = await _client.GetFromJsonAsync<List<ClaimResponse>>("/claims?status=Submitted", _json, Ct);
+        var submitted = await _adjuster.GetFromJsonAsync<List<ClaimResponse>>("/claims?status=Submitted", _json, Ct);
 
-        var response = await _client.PostAsJsonAsync($"/claims/{submitted![0].Id}/reject", new RejectClaimRequest(reason), Ct);
+        var response = await _adjuster.PostAsJsonAsync($"/claims/{submitted![0].Id}/reject", new RejectClaimRequest(reason), Ct);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -133,7 +145,7 @@ public class ClaimEndpointsTests(ClaimFlowApiFactory factory) : IClassFixture<Cl
     {
         using var customFactory = factory.WithWebHostBuilder(builder => builder.UseSetting("ClaimRules:MaxClaimAmount", "1000"));
 
-        var client = customFactory.CreateClient();
+        var client = customFactory.CreateClientAs("adjuster-1", "adjuster");
 
         var response = await client.PostAsJsonAsync(
             "/claims",
@@ -151,7 +163,7 @@ public class ClaimEndpointsTests(ClaimFlowApiFactory factory) : IClassFixture<Cl
     {
         using var customFactory = factory.WithWebHostBuilder(builder => builder.UseSetting("ClaimRules:MaxNotesLength", maxLength + ""));
 
-        var _client = customFactory.CreateClient();
+        var _client = customFactory.CreateClientAs("adjuster-1", "adjuster");
 
         var createResponse = await _client.PostAsJsonAsync(
             "/claims",
