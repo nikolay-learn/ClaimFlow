@@ -39,7 +39,7 @@ public static class ClaimEndpoints
         CancellationToken cancellationToken
     )
     {
-        // adjuster can view any claim, customers only their
+        // Adjusters can view any claim, Customers only theirs
         var submittedBy = user.IsAdjuster ? null : user.Id;
         var claims = await repository.ListAsync(status, submittedBy, cancellationToken);
         return TypedResults.Ok(claims.Select(ClaimResponse.From).ToList());
