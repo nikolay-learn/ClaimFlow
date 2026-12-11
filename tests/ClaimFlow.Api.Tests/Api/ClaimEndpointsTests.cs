@@ -10,16 +10,8 @@ using Microsoft.Extensions.Configuration;
 
 namespace ClaimFlow.Api.Tests.Api;
 
-public class ClaimEndpointsTests(ClaimFlowApiFactory factory) : IClassFixture<ClaimFlowApiFactory>
+public class ClaimEndpointsTests(ClaimFlowApiFactory factory) : BaseIntegrationTest(factory)
 {
-    private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
-
-    private readonly HttpClient _adjuster = factory.CreateClientAs("adjuster-1", "adjuster");
-
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
-
-    private static DateOnly DaysAgo(int days) => DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-days);
-
     [Fact]
     public async Task Anonymous_caller_gets_401()
     {
@@ -185,5 +177,38 @@ public class ClaimEndpointsTests(ClaimFlowApiFactory factory) : IClassFixture<Cl
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
             Assert.Contains("Reason", problem!.Errors.Keys);
         }
+    }
+
+    [Fact]
+    public async Task Withdrawing_someone_else_claim_returns_404()
+    {
+        var created = await _customer.PostAsJsonAsync("/claims", new CreateClaimRequest("POL-123456", "Test withdraw", 1000, DaysAgo(2)), Ct);
+        var claim = await created.Content.ReadFromJsonAsync<ClaimResponse>(_json, Ct);
+
+        var response = await _customer2.PostAsJsonAsync($"/claims/{claim!.Id}/withdraw", new WithdrawClaimRequest("Changed my mind"), Ct);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Is_able_to_withdraw_my_own_task_only()
+    {
+        var created = await _customer.PostAsJsonAsync("/claims", new CreateClaimRequest("POL-123456", "Test withdraw", 1000, DaysAgo(2)), Ct);
+        var claim = await created.Content.ReadFromJsonAsync<ClaimResponse>(_json, Ct);
+
+        var response = await _customer.PostAsJsonAsync($"/claims/{claim!.Id}/withdraw", new WithdrawClaimRequest("Changed my mind"), Ct);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Withdrawing_claim_with_status_other_than_Submitted_throws_409()
+    {
+        var created = await _customer.PostAsJsonAsync("/claims", new CreateClaimRequest("POL-123456", "Test withdraw", 1000, DaysAgo(2)), Ct);
+        var claim = await created.Content.ReadFromJsonAsync<ClaimResponse>(_json, Ct);
+
+        var approved = await _adjuster.PostAsJsonAsync($"/claims/{claim!.Id}/approve", new ReviewClaimRequest(), Ct);
+        Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
+
+        var response = await _customer.PostAsJsonAsync($"/claims/{claim!.Id}/withdraw", new WithdrawClaimRequest("Changed my mind"), Ct);
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
 }

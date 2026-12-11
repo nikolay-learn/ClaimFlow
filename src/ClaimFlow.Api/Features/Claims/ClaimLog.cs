@@ -20,4 +20,7 @@ public static partial class ClaimLog
 
     [LoggerMessage(1005, LogLevel.Warning, "Claim rule violated: {Details}")]
     public static partial void ClaimRuleViolated(this ILogger logger, string details);
+
+    [LoggerMessage(1006, LogLevel.Warning, "Claim {ClaimId} withdrawn")]
+    public static partial void ClaimWithdrawn(this ILogger logger, Guid claimId);
 }

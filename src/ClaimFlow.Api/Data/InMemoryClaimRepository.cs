@@ -15,9 +15,13 @@ public sealed class InMemoryClaimRepository : IClaimRepository
         }
     }
 
-    public Task<IReadOnlyList<Claim>> ListAsync(ClaimStatus? status = null, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<Claim>> ListAsync(ClaimStatus? status = null, string? submittedBy = null, CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<Claim> result = _claims.Values.Where(c => status is null || c.Status == status).OrderByDescending(c => c.IncidentDate).ToList();
+        IReadOnlyList<Claim> result = _claims
+            .Values.Where(c => status is null || c.Status == status)
+            .Where(c => submittedBy is null || c.SubmittedBy == submittedBy)
+            .OrderByDescending(c => c.IncidentDate)
+            .ToList();
 
         return Task.FromResult(result);
     }

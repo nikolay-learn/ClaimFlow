@@ -59,6 +59,11 @@ namespace ClaimFlow.Api.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<string>("SubmittedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -70,6 +75,8 @@ namespace ClaimFlow.Api.Data.Migrations
                     b.HasIndex("PolicyNumber");
 
                     b.HasIndex("Status");
+
+                    b.HasIndex("SubmittedBy");
 
                     b.ToTable("claims", null, t =>
                         {

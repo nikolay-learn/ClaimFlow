@@ -10,16 +10,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace ClaimFlow.Api.Tests.Api;
 
-public class ConcurrencyTests(ClaimFlowApiFactory factory) : IClassFixture<ClaimFlowApiFactory>
+public class ConcurrencyTests(ClaimFlowApiFactory factory) : BaseIntegrationTest(factory)
 {
-    private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
-
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
-
-    private HttpClient _adjuster = factory.CreateClientAs("adjuster-1", "adjuster");
-
-    private static DateOnly DaysAgo(int days) => DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-days);
-
     [Fact]
     public async Task Second_adjuster_saving_a_stale_claim_gets_a_concurrency_exception()
     {

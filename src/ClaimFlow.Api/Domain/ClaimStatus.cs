@@ -6,5 +6,6 @@ public enum ClaimStatus
     InReview,
     Approved,
     Rejected,
-    Paid
+    Paid,
+    Withdrawn,
 }

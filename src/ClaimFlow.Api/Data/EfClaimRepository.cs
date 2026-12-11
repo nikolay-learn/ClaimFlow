@@ -5,13 +5,22 @@ namespace ClaimFlow.Api.Data;
 
 public sealed class EfClaimRepository(ClaimFlowDbContext db) : IClaimRepository
 {
-    public async Task<IReadOnlyList<Claim>> ListAsync(ClaimStatus? status = null, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Claim>> ListAsync(
+        ClaimStatus? status = null,
+        string? submittedBy = null,
+        CancellationToken cancellationToken = default
+    )
     {
         IQueryable<Claim> query = db.Claims.AsNoTracking();
 
         if (status is not null)
         {
             query = query.Where(c => c.Status == status);
+        }
+
+        if (submittedBy is not null)
+        {
+            query = query.Where(c => c.SubmittedBy == submittedBy);
         }
 
         return await query //
