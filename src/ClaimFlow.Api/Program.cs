@@ -5,6 +5,7 @@ using ClaimFlow.Api.Domain;
 using ClaimFlow.Api.Features.Claims;
 using ClaimFlow.Api.Features.Policies;
 using ClaimFlow.Api.Infrastructure;
+using ClaimFlow.Api.Security;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
@@ -20,7 +21,11 @@ builder.Services.AddExceptionHandler<ConcurrencyExceptionHandler>();
 builder.Services.AddLogging();
 
 builder.Services.AddAuthentication("Bearer").AddJwtBearer();
-builder.Services.AddAuthorization();
+builder
+    .Services.AddAuthorizationBuilder() //
+    .AddPolicy(AuthPolicies.AdjusterOnly, policy => policy.RequireRole(AppRoles.Adjuster));
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 
 builder.Services.AddOptions<ClaimRulesOptions>().BindConfiguration(ClaimRulesOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
 

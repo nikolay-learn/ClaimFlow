@@ -1,6 +1,7 @@
 using System.Threading.Tasks.Dataflow;
 using ClaimFlow.Api.Data;
 using ClaimFlow.Api.Domain;
+using ClaimFlow.Api.Security;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace ClaimFlow.Api.Features.Claims;
@@ -12,25 +13,35 @@ public static class ClaimEndpoints
         var group = app.MapGroup("/claims").WithTags("Claims").RequireAuthorization();
 
         group.MapGet("/", ListClaims);
-        group.MapGet("/stats", GetStats);
-        group.MapPost("/", CreateClaim);
         group.MapGet("/{id:guid}", GetClaim);
-        group.MapPost("/{id:guid}/approve", ApproveClaim);
-        group.MapPost("/{id:guid}/reject", RejectClaim);
-        group.MapDelete("/{id:guid}", DeleteClaim);
         group.MapGet("/{id:guid}/payout-estimate", GetPayoutEstimate);
+        group.MapPost("/", CreateClaim);
+
+        group.MapGet("/stats", GetStats).RequireAuthorization(AuthPolicies.AdjusterOnly);
+        group.MapPost("/{id:guid}/approve", ApproveClaim).RequireAuthorization(AuthPolicies.AdjusterOnly);
+        group.MapPost("/{id:guid}/reject", RejectClaim).RequireAuthorization(AuthPolicies.AdjusterOnly);
+        group.MapPost("/{id:guid}/withdraw", WithdrawClaim).RequireAuthorization();
+        group.MapDelete("/{id:guid}", DeleteClaim).RequireAuthorization(AuthPolicies.AdjusterOnly);
+
         group.MapGet("/dashboard", Dashboard);
 
         return app;
     }
 
+    public static bool IsOwner(this ICurrentUser user, Claim claim) => claim.SubmittedBy == user.Id;
+
+    public static bool CanSee(this ICurrentUser user, Claim claim) => user.IsAdjuster || user.IsOwner(claim);
+
     private static async Task<Ok<List<ClaimResponse>>> ListClaims(
         ClaimStatus? status,
         IClaimRepository repository,
+        ICurrentUser user,
         CancellationToken cancellationToken
     )
     {
-        var claims = await repository.ListAsync(status, cancellationToken);
+        // Adjusters can view any claim, Customers only theirs
+        var submittedBy = user.IsAdjuster ? null : user.Id;
+        var claims = await repository.ListAsync(status, submittedBy, cancellationToken);
         return TypedResults.Ok(claims.Select(ClaimResponse.From).ToList());
     }
 
@@ -49,14 +60,19 @@ public static class ClaimEndpoints
     private static async Task<Results<Ok<ClaimResponse>, NotFound>> GetClaim(
         Guid id,
         IClaimRepository repository,
+        ICurrentUser user,
         CancellationToken cancellationToken
-    ) => await repository.FindAsync(id, cancellationToken) is { } claim ? TypedResults.Ok(ClaimResponse.From(claim)) : TypedResults.NotFound();
+    ) =>
+        await repository.FindAsync(id, cancellationToken) is { } claim && user.CanSee(claim)
+            ? TypedResults.Ok(ClaimResponse.From(claim))
+            : TypedResults.NotFound();
 
     private static async Task<Results<Created<ClaimResponse>, ValidationProblem>> CreateClaim(
         CreateClaimRequest request,
         IClaimRepository repository,
         IPolicyRepository policies,
         ILogger<Claim> logger,
+        ICurrentUser user,
         CancellationToken cancellationToken = default
     )
     {
@@ -87,6 +103,7 @@ public static class ClaimEndpoints
             Description = request.Description,
             ClaimedAmount = request.ClaimedAmount,
             IncidentDate = request.IncidentDate,
+            SubmittedBy = user.Id,
         };
 
         await repository.AddAsync(claim, cancellationToken);
@@ -138,13 +155,35 @@ public static class ClaimEndpoints
         return TypedResults.Ok(ClaimResponse.From(claim));
     }
 
+    private static async Task<Results<Ok, NotFound, Conflict>> WithdrawClaim(
+        Guid id,
+        WithdrawClaimRequest request,
+        IClaimRepository repository,
+        ICurrentUser user,
+        ILogger<Claim> logger,
+        CancellationToken cancellationToken
+    )
+    {
+        var claim = await repository.FindAsync(id, cancellationToken);
+        if (claim is null || !user.IsOwner(claim))
+        {
+            return TypedResults.NotFound();
+        }
+
+        claim.Withdraw(request.Note);
+        await repository.SaveChangesAsync(cancellationToken);
+
+        logger.ClaimWithdrawn(claim.Id);
+        return TypedResults.Ok();
+    }
+
     private static async Task<Results<NoContent, NotFound>> DeleteClaim(Guid id, IClaimRepository repository, CancellationToken cancellationToken) =>
         await repository.RemoveAsync(id, cancellationToken) ? TypedResults.NoContent() : TypedResults.NotFound();
 
     private static async Task<Ok<DashboardResponse>> Dashboard(IClaimRepository repository, CancellationToken cancellationToken)
     {
-        var submitted = repository.ListAsync(ClaimStatus.Submitted, cancellationToken);
-        var inReview = repository.ListAsync(ClaimStatus.InReview, cancellationToken);
+        var submitted = repository.ListAsync(ClaimStatus.Submitted, null, cancellationToken);
+        var inReview = repository.ListAsync(ClaimStatus.InReview, null, cancellationToken);
 
         await Task.WhenAll(submitted, inReview);
 
@@ -155,11 +194,13 @@ public static class ClaimEndpoints
         Guid id,
         IClaimRepository repository,
         IPolicyRepository policies,
+        ICurrentUser user,
         CancellationToken cancellationToken
     )
     {
         if (
             await repository.FindAsync(id, cancellationToken) is not { } claim
+            || !user.CanSee(claim)
             || await policies.FindByNumberAsync(claim.PolicyNumber, cancellationToken) is not { } policy
         )
         {

@@ -21,9 +21,11 @@ public sealed class ClaimConfiguration : IEntityTypeConfiguration<Claim>
         builder.Property(c => c.CreatedAt);
         builder.Property(c => c.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property<uint>("Version").IsRowVersion();
+        builder.Property(c => c.SubmittedBy).IsRequired().HasMaxLength(128);
 
         builder.HasIndex(c => c.Status);
         builder.HasIndex(c => c.PolicyNumber);
+        builder.HasIndex(c => c.SubmittedBy);
 
         // Every claim must belong to an existing policy. The database enforces it with a
         // foreign key on PolicyNumber; the Claim class needs no navigation property for that.

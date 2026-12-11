@@ -11,6 +11,7 @@ public class ClaimTests
             Description = "Water leak in the bathroom ceiling",
             ClaimedAmount = 900m,
             IncidentDate = new DateOnly(2026, 10, 1),
+            SubmittedBy = "customer",
         };
 
     [Fact]

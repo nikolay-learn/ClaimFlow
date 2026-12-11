@@ -1,9 +1,18 @@
+using System.Reflection.Metadata;
 using ClaimFlow.Api.Domain;
 
 namespace ClaimFlow.Api.Data;
 
 public static class SeedData
 {
+    public static class Names
+    {
+        public const string Adjuster = "adjuster-1";
+        public const string Customer1 = "customer-1";
+        public const string Customer2 = "customer-2";
+        public const string Customer3 = "customer-3";
+    }
+
     public static IEnumerable<Policy> Policies()
     {
         yield return new Policy
@@ -59,6 +68,7 @@ public static class SeedData
             Description = "Cracked window by a flying stone",
             ClaimedAmount = 480.00m,
             IncidentDate = new DateOnly(2026, 9, 14),
+            SubmittedBy = Names.Customer1,
         };
         windshield.Approve("Standard glass repair");
         yield return windshield;
@@ -69,6 +79,7 @@ public static class SeedData
             Description = "Rear bumper damaged in a parking lot",
             ClaimedAmount = 1_250.00m,
             IncidentDate = new DateOnly(2026, 10, 20),
+            SubmittedBy = Names.Customer1,
         };
         bumper.StartReview();
         yield return bumper;
@@ -79,6 +90,7 @@ public static class SeedData
             Description = "Basement flooded after a burst pipe",
             ClaimedAmount = 7_900.00m,
             IncidentDate = new DateOnly(2026, 8, 2),
+            SubmittedBy = Names.Adjuster,
         };
         flood.Reject("Pipe damage from lack of maintenance is excluded");
         yield return flood;
@@ -89,6 +101,7 @@ public static class SeedData
             Description = "Laptop stolen from a locked car",
             ClaimedAmount = 2_100.00m,
             IncidentDate = new DateOnly(2026, 10, 1),
+            SubmittedBy = Names.Customer2,
         };
 
         yield return new Claim
@@ -97,6 +110,7 @@ public static class SeedData
             Description = "Roof tiles blown off during a storm",
             ClaimedAmount = 3_400.00m,
             IncidentDate = new DateOnly(2026, 10, 11),
+            SubmittedBy = Names.Customer3,
         };
     }
 }

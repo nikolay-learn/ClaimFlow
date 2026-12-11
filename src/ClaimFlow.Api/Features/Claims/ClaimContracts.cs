@@ -7,8 +7,7 @@ using Microsoft.Extensions.Options;
 namespace ClaimFlow.Api.Features.Claims;
 
 public sealed record CreateClaimRequest(
-    [Required, RegularExpression(@"^POL-\d{6}$", ErrorMessage = "Policy number must look like POL-123456")]
-        string PolicyNumber,
+    [Required, RegularExpression(@"^POL-\d{6}$", ErrorMessage = "Policy number must look like POL-123456")] string PolicyNumber,
     [Required, StringLength(2000, MinimumLength = 10)] string Description,
     [Range(0.01, 100000)] decimal ClaimedAmount,
     DateOnly IncidentDate
@@ -21,10 +20,7 @@ public sealed record CreateClaimRequest(
 
         if (ClaimedAmount > rules.MaxClaimAmount)
         {
-            yield return new ValidationResult(
-                $"Claims above {rules.MaxClaimAmount:NO} go through the large-loss process.",
-                [nameof(ClaimedAmount)]
-            );
+            yield return new ValidationResult($"Claims above {rules.MaxClaimAmount:NO} go through the large-loss process.", [nameof(ClaimedAmount)]);
         }
 
         if (IncidentDate > today)
@@ -42,7 +38,7 @@ public sealed record CreateClaimRequest(
     }
 };
 
-public sealed record ReviewClaimRequest(string? Note) : IValidatableObject
+public sealed record ReviewClaimRequest(string? Note = null) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
@@ -50,16 +46,12 @@ public sealed record ReviewClaimRequest(string? Note) : IValidatableObject
 
         if (Note?.Length is not null && Note.Length > rules.MaxNotesLength)
         {
-            yield return new ValidationResult(
-                $"Notes is too long. Maximum: {rules.MaxNotesLength} charactes.",
-                [nameof(Note)]
-            );
+            yield return new ValidationResult($"Note is too long. Maximum: {rules.MaxNotesLength} charactes.", [nameof(Note)]);
         }
     }
 };
 
-public sealed record RejectClaimRequest([Required, StringLength(int.MaxValue, MinimumLength = 5)] string Reason)
-    : IValidatableObject
+public sealed record RejectClaimRequest([Required, StringLength(int.MaxValue, MinimumLength = 5)] string Reason) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
@@ -67,13 +59,23 @@ public sealed record RejectClaimRequest([Required, StringLength(int.MaxValue, Mi
 
         if (Reason.Length > rules.MaxNotesLength)
         {
-            yield return new ValidationResult(
-                $"Reason is too long. Max {rules.MaxNotesLength} characters.",
-                [nameof(Reason)]
-            );
+            yield return new ValidationResult($"Reason is too long. Max {rules.MaxNotesLength} characters.", [nameof(Reason)]);
         }
     }
 };
+
+public sealed record WithdrawClaimRequest(string? Note = null) : IValidatableObject
+{
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        var rules = validationContext.GetRequiredService<IOptions<ClaimRulesOptions>>().Value;
+
+        if (Note?.Length is not null && Note.Length > rules.MaxNotesLength)
+        {
+            yield return new ValidationResult($"Note is too long. Maximum: {rules.MaxNotesLength} characters.", [nameof(Note)]);
+        }
+    }
+}
 
 public sealed record ClaimResponse(
     Guid Id,
@@ -83,7 +85,8 @@ public sealed record ClaimResponse(
     DateOnly IncidentDate,
     ClaimStatus Status,
     string? ReviewNote,
-    DateTimeOffset CreatedAt
+    DateTimeOffset CreatedAt,
+    string SubmittedBy
 )
 {
     public static ClaimResponse From(Claim claim) =>
@@ -95,6 +98,7 @@ public sealed record ClaimResponse(
             claim.IncidentDate,
             claim.Status,
             claim.ReviewerNote,
-            claim.CreatedAt
+            claim.CreatedAt,
+            claim.SubmittedBy
         );
 }

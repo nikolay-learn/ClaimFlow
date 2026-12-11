@@ -17,6 +17,7 @@ public sealed class Claim
     public string? ReviewerNote { get; private set; }
     public DateTimeOffset CreatedAt { get; private init; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? PaidAt { get; private set; }
+    public required string SubmittedBy { get; init; }
 
     public void StartReview()
     {
@@ -41,6 +42,13 @@ public sealed class Claim
         EnsureStatus(ClaimStatus.Submitted, ClaimStatus.InReview);
         Status = ClaimStatus.Rejected;
         ReviewerNote = reason;
+    }
+
+    public void Withdraw(string? note = null)
+    {
+        EnsureStatus(ClaimStatus.Submitted);
+        Status = ClaimStatus.Withdrawn;
+        ReviewerNote = note;
     }
 
     public void MarkPaid()
