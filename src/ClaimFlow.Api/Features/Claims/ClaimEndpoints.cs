@@ -14,13 +14,14 @@ public static class ClaimEndpoints
 
         group.MapGet("/", ListClaims);
         group.MapGet("/{id:guid}", GetClaim);
+        group.MapGet("/{id:guid}/history", GetHistory);
         group.MapGet("/{id:guid}/payout-estimate", GetPayoutEstimate);
         group.MapPost("/", CreateClaim);
 
         group.MapGet("/stats", GetStats).RequireAuthorization(AuthPolicies.AdjusterOnly);
         group.MapPost("/{id:guid}/approve", ApproveClaim).RequireAuthorization(AuthPolicies.AdjusterOnly);
         group.MapPost("/{id:guid}/reject", RejectClaim).RequireAuthorization(AuthPolicies.AdjusterOnly);
-        group.MapPost("/{id:guid}/withdraw", WithdrawClaim).RequireAuthorization();
+        group.MapPost("/{id:guid}/withdraw", WithdrawClaim);
         group.MapDelete("/{id:guid}", DeleteClaim).RequireAuthorization(AuthPolicies.AdjusterOnly);
 
         group.MapGet("/dashboard", Dashboard);
@@ -66,6 +67,18 @@ public static class ClaimEndpoints
         await repository.FindAsync(id, cancellationToken) is { } claim && user.CanSee(claim)
             ? TypedResults.Ok(ClaimResponse.From(claim))
             : TypedResults.NotFound();
+
+    private static async Task<Results<Ok<ClaimHistoryResponse>, NotFound>> GetHistory(
+        Guid id,
+        IClaimRepository repository,
+        ICurrentUser user,
+        CancellationToken cancellationToken
+    )
+    {
+        return await repository.FindAsync(id, cancellationToken) is { } claim && user.CanSee(claim)
+            ? TypedResults.Ok(ClaimHistoryResponse.From(claim))
+            : TypedResults.NotFound();
+    }
 
     private static async Task<Results<Created<ClaimResponse>, ValidationProblem>> CreateClaim(
         CreateClaimRequest request,
@@ -117,6 +130,7 @@ public static class ClaimEndpoints
         Guid id,
         ReviewClaimRequest request,
         IClaimRepository repository,
+        ICurrentUser user,
         ILogger<Claim> logger,
         CancellationToken cancellationToken
     )
@@ -127,7 +141,7 @@ public static class ClaimEndpoints
             return TypedResults.NotFound();
         }
 
-        claim.Approve(request.Note);
+        claim.Approve(user.Id, request.Note);
         await repository.SaveChangesAsync(cancellationToken);
 
         logger.ClaimApproved(claim.Id);
@@ -138,6 +152,7 @@ public static class ClaimEndpoints
         Guid id,
         RejectClaimRequest request,
         IClaimRepository repository,
+        ICurrentUser user,
         ILogger<Claim> logger,
         CancellationToken cancellationToken
     )
@@ -148,7 +163,7 @@ public static class ClaimEndpoints
             return TypedResults.NotFound();
         }
 
-        claim.Reject(request.Reason);
+        claim.Reject(user.Id, request.Reason);
         await repository.SaveChangesAsync(cancellationToken);
 
         logger.ClaimRejected(claim.Id, request.Reason);
@@ -170,15 +185,31 @@ public static class ClaimEndpoints
             return TypedResults.NotFound();
         }
 
-        claim.Withdraw(request.Note);
+        claim.Withdraw(user.Id, request.Note);
         await repository.SaveChangesAsync(cancellationToken);
 
         logger.ClaimWithdrawn(claim.Id);
         return TypedResults.Ok();
     }
 
-    private static async Task<Results<NoContent, NotFound>> DeleteClaim(Guid id, IClaimRepository repository, CancellationToken cancellationToken) =>
-        await repository.RemoveAsync(id, cancellationToken) ? TypedResults.NoContent() : TypedResults.NotFound();
+    private static async Task<Results<NoContent, NotFound>> DeleteClaim(
+        Guid id,
+        IClaimRepository repository,
+        ICurrentUser user,
+        CancellationToken cancellationToken
+    )
+    {
+        var claim = await repository.FindAsync(id, cancellationToken);
+        if (claim is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        claim.Delete(user.Id, note: null);
+        await repository.SaveChangesAsync(cancellationToken);
+
+        return TypedResults.NoContent();
+    }
 
     private static async Task<Ok<DashboardResponse>> Dashboard(IClaimRepository repository, CancellationToken cancellationToken)
     {

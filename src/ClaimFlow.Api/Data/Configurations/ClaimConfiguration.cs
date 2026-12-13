@@ -35,5 +35,13 @@ public sealed class ClaimConfiguration : IEntityTypeConfiguration<Claim>
             .HasForeignKey(c => c.PolicyNumber)
             .HasPrincipalKey(p => p.PolicyNumber)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder
+            .HasMany(c => c.History) //
+            .WithOne()
+            .HasForeignKey(e => e.ClaimId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasQueryFilter(c => c.Status != ClaimStatus.Deleted);
     }
 }

@@ -84,6 +84,43 @@ namespace ClaimFlow.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ClaimFlow.Api.Domain.ClaimEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActorId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ClaimId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FromStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("ToStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClaimId");
+
+                    b.ToTable("claim_events", (string)null);
+                });
+
             modelBuilder.Entity("ClaimFlow.Api.Domain.Policy", b =>
                 {
                     b.Property<Guid>("Id")
@@ -136,6 +173,20 @@ namespace ClaimFlow.Api.Data.Migrations
                         .HasPrincipalKey("PolicyNumber")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Domain.ClaimEvent", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Domain.Claim", null)
+                        .WithMany("History")
+                        .HasForeignKey("ClaimId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Domain.Claim", b =>
+                {
+                    b.Navigation("History");
                 });
 #pragma warning restore 612, 618
         }

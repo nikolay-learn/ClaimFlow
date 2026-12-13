@@ -19,43 +19,52 @@ public sealed class Claim
     public DateTimeOffset? PaidAt { get; private set; }
     public required string SubmittedBy { get; init; }
 
-    public void StartReview()
+    private readonly List<ClaimEvent> _history = [];
+    public IReadOnlyList<ClaimEvent> History => _history;
+
+    public void StartReview(string reviewerId)
     {
         EnsureStatus(ClaimStatus.Submitted);
-        Status = ClaimStatus.InReview;
+        ChangeStatus(ClaimStatus.InReview, reviewerId, note: null);
     }
 
-    public void Approve(string? note = null)
+    public void Approve(string reviewerId, string? note)
     {
         EnsureStatus(ClaimStatus.Submitted, ClaimStatus.InReview);
-        Status = ClaimStatus.Approved;
+        ChangeStatus(ClaimStatus.Approved, reviewerId, note);
         ReviewerNote = note;
     }
 
-    public void Reject(string reason)
+    public void Reject(string reviewerId, string note)
     {
-        if (string.IsNullOrWhiteSpace(reason))
+        if (string.IsNullOrWhiteSpace(note))
         {
-            throw new ArgumentException("A rejection should explain why", nameof(reason));
+            throw new ArgumentException("A rejection must explain why", nameof(note));
         }
 
         EnsureStatus(ClaimStatus.Submitted, ClaimStatus.InReview);
-        Status = ClaimStatus.Rejected;
-        ReviewerNote = reason;
-    }
-
-    public void Withdraw(string? note = null)
-    {
-        EnsureStatus(ClaimStatus.Submitted);
-        Status = ClaimStatus.Withdrawn;
+        ChangeStatus(ClaimStatus.Rejected, reviewerId, note);
         ReviewerNote = note;
     }
 
-    public void MarkPaid()
+    public void Withdraw(string actorId, string? note)
+    {
+        EnsureStatus(ClaimStatus.Submitted);
+        ChangeStatus(ClaimStatus.Withdrawn, actorId, note);
+        ReviewerNote = note;
+    }
+
+    public void MarkPaid(string actorId)
     {
         EnsureStatus(ClaimStatus.Approved);
-        Status = ClaimStatus.Paid;
+        ChangeStatus(ClaimStatus.Paid, actorId, note: null);
         PaidAt = DateTimeOffset.UtcNow;
+    }
+
+    public void Delete(string actorId, string? note)
+    {
+        EnsureStatus(ClaimStatus.Submitted, ClaimStatus.InReview);
+        ChangeStatus(ClaimStatus.Deleted, actorId, note);
     }
 
     private void EnsureStatus(params ClaimStatus[] allowed)
@@ -64,5 +73,12 @@ public sealed class Claim
         {
             throw new ClaimRuleViolationException($"Claim {Id} is {Status}; this action needs {string.Join(" or ", allowed)}");
         }
+    }
+
+    private void ChangeStatus(ClaimStatus to, string actorId, string? note)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorId, nameof(actorId));
+        _history.Add(ClaimEvent.Create(Id, Status, to, actorId, note));
+        Status = to;
     }
 }

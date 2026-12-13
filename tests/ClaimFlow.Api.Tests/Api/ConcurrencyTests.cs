@@ -31,9 +31,9 @@ public class ConcurrencyTests(ClaimFlowApiFactory factory) : BaseIntegrationTest
         var copyA = await adjusterA.FindAsync(claim!.Id, Ct);
         var copyB = await adjusterB.FindAsync(claim.Id, Ct);
 
-        copyA!.Approve("Plumber's invoice matches");
+        copyA!.Approve(SeedData.Names.Adjuster, "Plumber's invoice matches");
         await adjusterA.SaveChangesAsync(Ct);
-        copyB!.Reject("Looks like wear and tear");
+        copyB!.Reject(SeedData.Names.Adjuster, "Looks like wear and tear");
 
         await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => adjusterB.SaveChangesAsync(Ct));
     }

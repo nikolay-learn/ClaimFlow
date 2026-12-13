@@ -1,7 +1,9 @@
 using System.ComponentModel.DataAnnotations;
 using System.Data;
+using ClaimFlow.Api.Data.Configurations;
 using ClaimFlow.Api.Domain;
 using ClaimFlow.Api.Infrastructure;
+using Microsoft.CodeAnalysis.Options;
 using Microsoft.Extensions.Options;
 
 namespace ClaimFlow.Api.Features.Claims;
@@ -42,12 +44,7 @@ public sealed record ReviewClaimRequest(string? Note = null) : IValidatableObjec
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        var rules = validationContext.GetRequiredService<IOptions<ClaimRulesOptions>>().Value;
-
-        if (Note?.Length is not null && Note.Length > rules.MaxNotesLength)
-        {
-            yield return new ValidationResult($"Note is too long. Maximum: {rules.MaxNotesLength} charactes.", [nameof(Note)]);
-        }
+        return validationContext.ValidateNotes(Note, nameof(Note));
     }
 };
 
@@ -55,12 +52,7 @@ public sealed record RejectClaimRequest([Required, StringLength(int.MaxValue, Mi
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        var rules = validationContext.GetRequiredService<IOptions<ClaimRulesOptions>>().Value;
-
-        if (Reason.Length > rules.MaxNotesLength)
-        {
-            yield return new ValidationResult($"Reason is too long. Max {rules.MaxNotesLength} characters.", [nameof(Reason)]);
-        }
+        return validationContext.ValidateNotes(Reason, nameof(Reason));
     }
 };
 
@@ -68,12 +60,7 @@ public sealed record WithdrawClaimRequest(string? Note = null) : IValidatableObj
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        var rules = validationContext.GetRequiredService<IOptions<ClaimRulesOptions>>().Value;
-
-        if (Note?.Length is not null && Note.Length > rules.MaxNotesLength)
-        {
-            yield return new ValidationResult($"Note is too long. Maximum: {rules.MaxNotesLength} characters.", [nameof(Note)]);
-        }
+        return validationContext.ValidateNotes(Note, nameof(Note));
     }
 }
 
@@ -100,5 +87,22 @@ public sealed record ClaimResponse(
             claim.ReviewerNote,
             claim.CreatedAt,
             claim.SubmittedBy
+        );
+}
+
+public sealed record ClaimEventResponse(ClaimStatus From, ClaimStatus To, string By, string? Note, DateTimeOffset At);
+
+public sealed record ClaimHistoryResponse(Guid ClaimId, string SubmittedBy, DateTimeOffset SubmittedAt, IReadOnlyList<ClaimEventResponse> Changes)
+{
+    public static ClaimHistoryResponse From(Claim claim) =>
+        new(
+            claim.Id,
+            claim.SubmittedBy,
+            claim.CreatedAt,
+            claim
+                .History //
+                .OrderBy(e => e.At)
+                .Select(e => new ClaimEventResponse(e.FromStatus, e.ToStatus, e.ActorId, e.Note, e.At))
+                .ToList()
         );
 }

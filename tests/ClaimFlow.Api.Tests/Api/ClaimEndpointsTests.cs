@@ -2,11 +2,14 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using ClaimFlow.Api.Data;
 using ClaimFlow.Api.Domain;
 using ClaimFlow.Api.Features.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace ClaimFlow.Api.Tests.Api;
 
@@ -210,5 +213,67 @@ public class ClaimEndpointsTests(ClaimFlowApiFactory factory) : BaseIntegrationT
 
         var response = await _customer.PostAsJsonAsync($"/claims/{claim!.Id}/withdraw", new WithdrawClaimRequest("Changed my mind"), Ct);
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Approval_appears_in_the_history_with_the_reviewer()
+    {
+        var created = await _customer.PostAsJsonAsync("/claims", new CreateClaimRequest("POL-123456", "For history", 1001, DaysAgo(2)), Ct);
+        var claim = await created.Content.ReadFromJsonAsync<ClaimResponse>(_json, Ct);
+
+        var history = await _customer.GetFromJsonAsync<ClaimHistoryResponse>($"/claims/{claim!.Id}/history", _json, Ct);
+        Assert.Empty(history!.Changes);
+
+        var approved = await _adjuster.PostAsJsonAsync($"/claims/{claim.Id}/approve", new ReviewClaimRequest("Ok for me"), Ct);
+        Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
+
+        history = await _customer.GetFromJsonAsync<ClaimHistoryResponse>($"/claims/{claim!.Id}/history", _json, Ct);
+        var change = Assert.Single(history!.Changes);
+        Assert.Equal(SeedData.Names.Adjuster, change.By);
+        Assert.Equal(ClaimStatus.Approved, change.To);
+        Assert.Equal("Ok for me", change.Note);
+    }
+
+    [Fact]
+    public async Task Only_adjusters_can_delete_claims()
+    {
+        var created = await _customer.PostAsJsonAsync("/claims", new CreateClaimRequest("POL-123456", "Will delete", 100, DaysAgo(2)), Ct);
+        var claim = await created.Content.ReadFromJsonAsync<ClaimResponse>(_json, Ct);
+
+        var response = await _customer.DeleteAsync($"/claims/{claim!.Id}", Ct);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+
+        response = await _adjuster.DeleteAsync($"/claims/{claim!.Id}", Ct);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Deleted_claim_remains_in_database_but_only_marked_as_Deleted_and_not_listed()
+    {
+        var created = await _customer.PostAsJsonAsync("/claims", new CreateClaimRequest("POL-123456", "Will mark as deleted", 1000, DaysAgo(2)), Ct);
+        var claim = await created.Content.ReadFromJsonAsync<ClaimResponse>(_json, Ct);
+
+        var deleted = await _adjuster.DeleteAsync($"/claims/{claim!.Id}", Ct);
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+
+        // list should not contain it (because by default database filters out with Deleted status)
+        var list = await _customer.GetFromJsonAsync<List<ClaimResponse>>("/claims", _json, Ct);
+        Assert.NotNull(list);
+        Assert.DoesNotContain(list, c => c.Id == claim.Id);
+
+        // But taking it directly (when switch off default database filters) should have Deleted status
+        using var scope = factory.Services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<ClaimFlowDbContext>();
+        var updated = dbContext
+            .Claims //
+            .IgnoreQueryFilters()
+            .Include(c => c.History)
+            .Where(c => c.Id == claim.Id)
+            .FirstOrDefault();
+        Assert.NotNull(updated);
+        Assert.Equal(claim.Id, updated.Id);
+        Assert.Equal(ClaimStatus.Deleted, updated!.Status);
+        // and the last history item should be Deleted
+        Assert.Collection(updated.History, e => Assert.Equal(ClaimStatus.Deleted, e.ToStatus));
     }
 }
