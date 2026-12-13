@@ -39,7 +39,9 @@ public sealed class EfClaimRepository(ClaimFlowDbContext db) : IClaimRepository
 
     public Task<Claim?> FindAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return db.Claims.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        return db
+            .Claims.Include(c => c.History) //
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
     }
 
     public Task AddAsync(Claim claim, CancellationToken cancellationToken = default)

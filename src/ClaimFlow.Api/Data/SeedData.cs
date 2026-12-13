@@ -70,7 +70,7 @@ public static class SeedData
             IncidentDate = new DateOnly(2026, 9, 14),
             SubmittedBy = Names.Customer1,
         };
-        windshield.Approve("Standard glass repair");
+        windshield.Approve(Names.Adjuster, "Standard glass repair");
         yield return windshield;
 
         var bumper = new Claim
@@ -81,7 +81,7 @@ public static class SeedData
             IncidentDate = new DateOnly(2026, 10, 20),
             SubmittedBy = Names.Customer1,
         };
-        bumper.StartReview();
+        bumper.StartReview(Names.Adjuster);
         yield return bumper;
 
         var flood = new Claim
@@ -92,7 +92,7 @@ public static class SeedData
             IncidentDate = new DateOnly(2026, 8, 2),
             SubmittedBy = Names.Adjuster,
         };
-        flood.Reject("Pipe damage from lack of maintenance is excluded");
+        flood.Reject(Names.Adjuster, "Pipe damage from lack of maintenance is excluded");
         yield return flood;
 
         yield return new Claim
