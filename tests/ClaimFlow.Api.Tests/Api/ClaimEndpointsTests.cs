@@ -140,7 +140,7 @@ public class ClaimEndpointsTests(ClaimFlowApiFactory factory) : BaseIntegrationT
     {
         using var customFactory = factory.WithWebHostBuilder(builder => builder.UseSetting("ClaimRules:MaxClaimAmount", "1000"));
 
-        var client = customFactory.CreateClientAs("adjuster-1", "adjuster");
+        using var client = customFactory.CreateClientAs("adjuster-1", "adjuster");
 
         var response = await client.PostAsJsonAsync(
             "/claims",
@@ -158,7 +158,7 @@ public class ClaimEndpointsTests(ClaimFlowApiFactory factory) : BaseIntegrationT
     {
         using var customFactory = factory.WithWebHostBuilder(builder => builder.UseSetting("ClaimRules:MaxNotesLength", maxLength + ""));
 
-        var _client = customFactory.CreateClientAs("adjuster-1", "adjuster");
+        using var _client = customFactory.CreateClientAs("adjuster-1", "adjuster");
 
         var createResponse = await _client.PostAsJsonAsync(
             "/claims",

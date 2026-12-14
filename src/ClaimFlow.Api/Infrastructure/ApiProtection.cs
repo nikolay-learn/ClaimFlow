@@ -11,6 +11,7 @@ public static class ApiProtection
 {
     public const string PerCallerPolicy = "per-caller";
     public const string FrontendCorsPolicy = "frontend-cors";
+    public const string CreateClaimPolicy = "create-claim";
 
     public static IServiceCollection AddApiProtection(this IServiceCollection services, ConfigurationManager configuration)
     {
@@ -31,6 +32,20 @@ public static class ApiProtection
                             PermitLimit = options.PermitLimit,
                             Window = TimeSpan.FromSeconds(options.WindowSeconds),
                             QueueLimit = 0, // refuse immediately instead of making caller to wait
+                        }
+                    )
+            );
+
+            limiter.AddPolicy(
+                CreateClaimPolicy,
+                context =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        partitionKey: PartitionKey(context),
+                        factory: _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = options.CreateClaim.PermitLimit,
+                            Window = TimeSpan.FromSeconds(options.CreateClaim.WindowSeconds),
+                            QueueLimit = 0,
                         }
                     )
             );

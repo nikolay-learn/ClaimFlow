@@ -20,7 +20,7 @@ public static class ClaimEndpoints
         group.MapGet("/{id:guid}", GetClaim);
         group.MapGet("/{id:guid}/history", GetHistory);
         group.MapGet("/{id:guid}/payout-estimate", GetPayoutEstimate);
-        group.MapPost("/", CreateClaim);
+        group.MapPost("/", CreateClaim).RequireRateLimiting(ApiProtection.CreateClaimPolicy);
 
         group.MapGet("/stats", GetStats).RequireAuthorization(AuthPolicies.AdjusterOnly);
         group.MapPost("/{id:guid}/approve", ApproveClaim).RequireAuthorization(AuthPolicies.AdjusterOnly);
