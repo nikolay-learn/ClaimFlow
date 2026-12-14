@@ -27,7 +27,11 @@ builder
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 
-builder.Services.AddOptions<ClaimRulesOptions>().BindConfiguration(ClaimRulesOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
+builder
+    .Services.AddOptions<ClaimRulesOptions>() //
+    .BindConfiguration(ClaimRulesOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 
 string? claimsDb = builder.Configuration.GetConnectionString("ClaimsDb");
 bool useDatabase = !string.IsNullOrWhiteSpace(claimsDb);
@@ -47,6 +51,13 @@ else
     builder.Services.AddSingleton<IPolicyRepository, InMemoryPolicyRepository>();
 }
 
+builder.Services.AddApiProtection(builder.Configuration);
+builder
+    .Services.AddOptions<ApiProtectionOptions>() //
+    .BindConfiguration(ApiProtectionOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
 var app = builder.Build();
 
 app.Logger.StorageSelected(useDatabase ? "PostgreSQL" : "in-memory");
@@ -58,7 +69,14 @@ if (useDatabase && (app.Environment.IsDevelopment() || app.Environment.IsEnviron
 
 app.UseMiddleware<RequestTimingMiddleware>();
 app.UseExceptionHandler();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+app.UseSecurityHeaders();
+app.UseCors(ApiProtection.FrontendCorsPolicy);
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
