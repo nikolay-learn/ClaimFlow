@@ -1,6 +1,7 @@
 using System.Threading.Tasks.Dataflow;
 using ClaimFlow.Api.Data;
 using ClaimFlow.Api.Domain;
+using ClaimFlow.Api.Infrastructure;
 using ClaimFlow.Api.Security;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -10,7 +11,10 @@ public static class ClaimEndpoints
 {
     public static IEndpointRouteBuilder MapClaimEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/claims").WithTags("Claims").RequireAuthorization();
+        var group = app.MapGroup("/claims") //
+            .WithTags("Claims")
+            .RequireAuthorization()
+            .RequireRateLimiting(ApiProtection.PerCallerPolicy);
 
         group.MapGet("/", ListClaims);
         group.MapGet("/{id:guid}", GetClaim);
