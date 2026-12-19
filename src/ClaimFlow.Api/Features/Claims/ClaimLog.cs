@@ -23,4 +23,7 @@ public static partial class ClaimLog
 
     [LoggerMessage(1006, LogLevel.Warning, "Claim {ClaimId} withdrawn")]
     public static partial void ClaimWithdrawn(this ILogger logger, Guid claimId);
+
+    [LoggerMessage(1007, LogLevel.Information, "Operation not allowed: {Operation} (ClaimId: {ClaimId}).")]
+    public static partial void OperationNotAllowed(this ILogger logger, string Operation, Guid? claimId);
 }
