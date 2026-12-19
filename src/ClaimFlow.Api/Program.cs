@@ -10,6 +10,14 @@ using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Kestrel limits (OWASP API4, API8): no claim needs a 30 MB JSON body (documents go to S3,
+// lesson 46), and the Server header only tells attackers what to look up.
+builder.WebHost.ConfigureKestrel(kestrel =>
+{
+    kestrel.Limits.MaxRequestBodySize = 64 * 1024;
+    kestrel.AddServerHeader = false;
+});
 builder.Services.Configure<Microsoft.AspNetCore.Http.Json.JsonOptions>(options =>
     options.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter())
 );
@@ -84,43 +92,14 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     app.MapScalarApiReference();
 
-    app.MapGet("/debug/config-sources", (IConfiguration config) => ((IConfigurationRoot)config).Providers.Select(p => p.ToString()).ToList());
+    app.MapGet(
+        "/debug/config-sources",
+        (IConfiguration config) => ((IConfigurationRoot)config).Providers.Select(p => p.ToString()).ToList()
+    );
 }
 
 app.MapGet("/", () => "ClaimFlow API is running");
 app.MapGet("/health", () => Results.Ok(new { Status = "Healthy", CheckedAt = DateTimeOffset.UtcNow }));
-app.MapGet(
-    "/version",
-    () =>
-        Results.Ok(
-            new
-            {
-                name = "ClaimFlow",
-                version = "0.1.0",
-                environment = app.Environment.EnvironmentName,
-            }
-        )
-);
-
-app.MapGet(
-    "/debug/boom",
-    () =>
-    {
-        throw new InvalidOperationException("Database password is hunter2");
-    }
-);
-
-app.MapGet(
-    "/me",
-    (ClaimsPrincipal user) =>
-    {
-        return new
-        {
-            User = user.Identity?.Name ?? "Anonymous", //
-            Roles = user.FindAll(ClaimTypes.Role).Select(c => c.Value),
-        };
-    }
-);
 
 app.MapClaimEndpoints();
 app.MapPolicyEndpoints();

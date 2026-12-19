@@ -33,10 +33,6 @@ public static class ClaimEndpoints
         return app;
     }
 
-    public static bool IsOwner(this ICurrentUser user, Claim claim) => claim.SubmittedBy == user.Id;
-
-    public static bool CanSee(this ICurrentUser user, Claim claim) => user.IsAdjuster || user.IsOwner(claim);
-
     private static async Task<Ok<List<ClaimResponse>>> ListClaims(
         ClaimStatus? status,
         IClaimRepository repository,
@@ -94,7 +90,8 @@ public static class ClaimEndpoints
     )
     {
         var policy = await policies.FindByNumberAsync(request.PolicyNumber, cancellationToken);
-        if (policy is null)
+        // Even if policy exists but user is not allowed to use it - response that policy doesnt exist (so nobody could guess by trying policy numbers).
+        if (policy is null || !user.CanUse(policy))
         {
             return TypedResults.ValidationProblem(
                 new Dictionary<string, string[]> { [nameof(request.PolicyNumber)] = [$"Policy {request.PolicyNumber} does not exist."] }

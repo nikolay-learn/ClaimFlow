@@ -26,6 +26,7 @@ public sealed class PolicyConfiguration : IEntityTypeConfiguration<Policy>
         builder.HasAlternateKey(p => p.PolicyNumber);
 
         builder.Property(p => p.HolderName).HasMaxLength(200).IsRequired();
+        builder.Property(p => p.HolderUserId).HasMaxLength(128).IsRequired();
         builder.Property(p => p.ProductLine).HasConversion<string>().HasMaxLength(20);
         builder.Property(p => p.Deductible).HasPrecision(18, 2);
         builder.Property(p => p.CoverageLimit).HasPrecision(18, 2);

@@ -1,10 +1,15 @@
-# version: 2
-# updates:
-#   - package-ecosystem: "nuget"
-#     directory: "/"
-#     schedule:
-#       interval: "weekly"
-#   - package-ecosystem: "github-actions"
-#     directory: "/"
-#     schedule:
-#       interval: "weekly"
+version: 2
+updates:
+  - package-ecosystem: "nuget"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      # One PR for all Microsoft packages (.NET Core, EF, etc.)
+      microsoft:
+        patterns: ["Microsoft.*", "System.*"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

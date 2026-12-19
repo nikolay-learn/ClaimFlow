@@ -9,16 +9,8 @@ using Microsoft.Extensions.Configuration;
 
 namespace ClaimFlow.Api.Tests.Api;
 
-public class PolicyEndpointsTests(ClaimFlowApiFactory factory) : IClassFixture<ClaimFlowApiFactory>
+public class PolicyEndpointsTests(ClaimFlowApiFactory factory) : BaseIntegrationTest(factory)
 {
-    private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
-
-    private readonly HttpClient _adjuster = factory.CreateClientAs("adjuster-1", "adjuster");
-
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
-
-    private static DateOnly DaysAgo(int days) => DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-days);
-
     [Fact]
     public async Task List_claims_by_missing_policy_number_throws_404()
     {

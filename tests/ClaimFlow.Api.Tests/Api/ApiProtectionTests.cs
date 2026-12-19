@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
+using ClaimFlow.Api.Data;
 using ClaimFlow.Api.Features.Claims;
 using ClaimFlow.Api.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
 
 namespace ClaimFlow.Api.Tests.Api;
 
@@ -33,7 +35,7 @@ public sealed class ApiProtectionTests(ClaimFlowApiFactory factory) : BaseIntegr
             b.UseSetting("ApiProtection:PermitLimit", "100").UseSetting("ApiProtection:CreateClaim:PermitLimit", "1")
         );
         using var client = limitedFactory.CreateClient();
-        client.DefaultRequestHeaders.Add(TestAuthHandler.UserHeader, "customer");
+        client.DefaultRequestHeaders.Add(TestAuthHandler.UserHeader, SeedData.Names.Customer1);
         client.DefaultRequestHeaders.Add(TestAuthHandler.RolesHeader, "customer");
 
         for (int i = 0; i < 3; i++)
