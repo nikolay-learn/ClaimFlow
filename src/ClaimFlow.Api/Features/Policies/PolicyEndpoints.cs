@@ -1,6 +1,7 @@
 using ClaimFlow.Api.Data;
 using ClaimFlow.Api.Domain;
 using ClaimFlow.Api.Features.Claims;
+using ClaimFlow.Api.Security;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,11 +21,12 @@ public static class PolicyEndpoint
 
     private static async Task<Results<Ok<PolicyResponse>, NotFound>> GetPolicy(
         string policyNumber,
+        ICurrentUser user,
         IPolicyRepository policies,
         CancellationToken cancellationToken
     )
     {
-        return await policies.FindByNumberAsync(policyNumber, cancellationToken) is { } policy
+        return await policies.FindByNumberAsync(policyNumber, cancellationToken) is { } policy && user.CanUse(policy)
             ? TypedResults.Ok(PolicyResponse.From(policy))
             : TypedResults.NotFound();
     }

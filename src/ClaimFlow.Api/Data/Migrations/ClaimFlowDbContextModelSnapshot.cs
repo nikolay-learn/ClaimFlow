@@ -142,6 +142,11 @@ namespace ClaimFlow.Api.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("HolderUserId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
                     b.Property<string>("PolicyNumber")
                         .IsRequired()
                         .HasMaxLength(10)

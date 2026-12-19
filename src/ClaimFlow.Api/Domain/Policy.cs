@@ -9,6 +9,7 @@ public sealed class Policy
     public Guid Id { get; private init; } = Guid.CreateVersion7();
     public required string PolicyNumber { get; init; }
     public required string HolderName { get; init; }
+    public required string HolderUserId { get; init; }
     public ProductLine ProductLine { get; init; }
     public decimal Deductible { get; init; }
     public decimal CoverageLimit { get; init; }

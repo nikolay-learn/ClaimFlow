@@ -36,4 +36,11 @@ jobs:
 
       - name: Run tests
         run: dotnet test --no-build --configuration Release
-  
+
+      - name: Check for vulnerable packages
+        run: |
+          dotnet package list --vulnerable --include-transitive --format json > vulnerable.json
+          if grep -q '"vulnerabilities"' vulnerable.json; then
+            cat vulnerable.json
+            exit 1
+          fi

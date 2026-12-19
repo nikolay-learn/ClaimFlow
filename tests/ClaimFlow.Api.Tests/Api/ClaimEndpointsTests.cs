@@ -45,7 +45,11 @@ public class ClaimEndpointsTests(ClaimFlowApiFactory factory) : BaseIntegrationT
         );
         var claim = await created.Content.ReadFromJsonAsync<ClaimResponse>(_json, Ct);
 
-        var estimate = await _adjuster.GetFromJsonAsync<PayoutEstimateResponse>($"/claims/{claim!.Id}/payout-estimate", _json, Ct);
+        var estimate = await _adjuster.GetFromJsonAsync<PayoutEstimateResponse>(
+            $"/claims/{claim!.Id}/payout-estimate",
+            _json,
+            Ct
+        );
 
         Assert.Equal(600m, estimate!.EstimatedPayout);
     }
@@ -115,7 +119,11 @@ public class ClaimEndpointsTests(ClaimFlowApiFactory factory) : BaseIntegrationT
     {
         var submitted = await _adjuster.GetFromJsonAsync<List<ClaimResponse>>("/claims?status=Submitted", _json, Ct);
 
-        HttpResponseMessage response = await _adjuster.PostAsJsonAsync($"/claims/{submitted![0].Id}/reject", new RejectClaimRequest(reason), Ct);
+        HttpResponseMessage response = await _adjuster.PostAsJsonAsync(
+            $"/claims/{submitted![0].Id}/reject",
+            new RejectClaimRequest(reason),
+            Ct
+        );
 
         var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(Ct);
 
@@ -154,9 +162,15 @@ public class ClaimEndpointsTests(ClaimFlowApiFactory factory) : BaseIntegrationT
     [Theory]
     [InlineData("123456789012", false)]
     [InlineData("123456", true)]
-    public async Task Rejecting_claim_is_not_allowed_with_too_big_Reason_length(string reason, bool shouldBeValid, int maxLength = 10)
+    public async Task Rejecting_claim_is_not_allowed_with_too_big_Reason_length(
+        string reason,
+        bool shouldBeValid,
+        int maxLength = 10
+    )
     {
-        using var customFactory = factory.WithWebHostBuilder(builder => builder.UseSetting("ClaimRules:MaxNotesLength", maxLength + ""));
+        using var customFactory = factory.WithWebHostBuilder(builder =>
+            builder.UseSetting("ClaimRules:MaxNotesLength", maxLength + "")
+        );
 
         using var _client = customFactory.CreateClientAs("adjuster-1", "adjuster");
 
@@ -185,49 +199,77 @@ public class ClaimEndpointsTests(ClaimFlowApiFactory factory) : BaseIntegrationT
     [Fact]
     public async Task Withdrawing_someone_else_claim_returns_404()
     {
-        var created = await _customer.PostAsJsonAsync("/claims", new CreateClaimRequest("POL-123456", "Test withdraw", 1000, DaysAgo(2)), Ct);
+        var created = await _customer1.PostAsJsonAsync(
+            "/claims",
+            new CreateClaimRequest("POL-123456", "Test withdraw", 1000, DaysAgo(2)),
+            Ct
+        );
         var claim = await created.Content.ReadFromJsonAsync<ClaimResponse>(_json, Ct);
 
-        var response = await _customer2.PostAsJsonAsync($"/claims/{claim!.Id}/withdraw", new WithdrawClaimRequest("Changed my mind"), Ct);
+        var response = await _customer2.PostAsJsonAsync(
+            $"/claims/{claim!.Id}/withdraw",
+            new WithdrawClaimRequest("Changed my mind"),
+            Ct
+        );
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
     [Fact]
     public async Task Is_able_to_withdraw_my_own_task_only()
     {
-        var created = await _customer.PostAsJsonAsync("/claims", new CreateClaimRequest("POL-123456", "Test withdraw", 1000, DaysAgo(2)), Ct);
+        var created = await _customer1.PostAsJsonAsync(
+            "/claims",
+            new CreateClaimRequest("POL-123456", "Test withdraw", 1000, DaysAgo(2)),
+            Ct
+        );
         var claim = await created.Content.ReadFromJsonAsync<ClaimResponse>(_json, Ct);
 
-        var response = await _customer.PostAsJsonAsync($"/claims/{claim!.Id}/withdraw", new WithdrawClaimRequest("Changed my mind"), Ct);
+        var response = await _customer1.PostAsJsonAsync(
+            $"/claims/{claim!.Id}/withdraw",
+            new WithdrawClaimRequest("Changed my mind"),
+            Ct
+        );
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     [Fact]
     public async Task Withdrawing_claim_with_status_other_than_Submitted_throws_409()
     {
-        var created = await _customer.PostAsJsonAsync("/claims", new CreateClaimRequest("POL-123456", "Test withdraw", 1000, DaysAgo(2)), Ct);
+        var created = await _customer1.PostAsJsonAsync(
+            "/claims",
+            new CreateClaimRequest("POL-123456", "Test withdraw", 1000, DaysAgo(2)),
+            Ct
+        );
         var claim = await created.Content.ReadFromJsonAsync<ClaimResponse>(_json, Ct);
 
         var approved = await _adjuster.PostAsJsonAsync($"/claims/{claim!.Id}/approve", new ReviewClaimRequest(), Ct);
         Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
 
-        var response = await _customer.PostAsJsonAsync($"/claims/{claim!.Id}/withdraw", new WithdrawClaimRequest("Changed my mind"), Ct);
+        var response = await _customer1.PostAsJsonAsync(
+            $"/claims/{claim!.Id}/withdraw",
+            new WithdrawClaimRequest("Changed my mind"),
+            Ct
+        );
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
 
     [Fact]
     public async Task Approval_appears_in_the_history_with_the_reviewer()
     {
-        var created = await _customer.PostAsJsonAsync("/claims", new CreateClaimRequest("POL-123456", "For history", 1001, DaysAgo(2)), Ct);
+        var created = await _customer1.PostAsJsonAsync(
+            "/claims",
+            new CreateClaimRequest("POL-123456", "For history", 1001, DaysAgo(2)),
+            Ct
+        );
         var claim = await created.Content.ReadFromJsonAsync<ClaimResponse>(_json, Ct);
 
-        var history = await _customer.GetFromJsonAsync<ClaimHistoryResponse>($"/claims/{claim!.Id}/history", _json, Ct);
+        var history = await _customer1.GetFromJsonAsync<ClaimHistoryResponse>($"/claims/{claim!.Id}/history", _json, Ct);
         Assert.Empty(history!.Changes);
 
         var approved = await _adjuster.PostAsJsonAsync($"/claims/{claim.Id}/approve", new ReviewClaimRequest("Ok for me"), Ct);
         Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
 
-        history = await _customer.GetFromJsonAsync<ClaimHistoryResponse>($"/claims/{claim!.Id}/history", _json, Ct);
+        history = await _customer1.GetFromJsonAsync<ClaimHistoryResponse>($"/claims/{claim!.Id}/history", _json, Ct);
         var change = Assert.Single(history!.Changes);
         Assert.Equal(SeedData.Names.Adjuster, change.By);
         Assert.Equal(ClaimStatus.Approved, change.To);
@@ -237,27 +279,85 @@ public class ClaimEndpointsTests(ClaimFlowApiFactory factory) : BaseIntegrationT
     [Fact]
     public async Task Only_adjusters_can_delete_claims()
     {
-        var created = await _customer.PostAsJsonAsync("/claims", new CreateClaimRequest("POL-123456", "Will delete", 100, DaysAgo(2)), Ct);
+        var created = await _customer1.PostAsJsonAsync(
+            "/claims",
+            new CreateClaimRequest("POL-123456", "Will delete", 100, DaysAgo(2)),
+            Ct
+        );
         var claim = await created.Content.ReadFromJsonAsync<ClaimResponse>(_json, Ct);
 
-        var response = await _customer.DeleteAsync($"/claims/{claim!.Id}", Ct);
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        var customerResponse = await _customer1.DeleteAsync($"/claims/{claim!.Id}", Ct);
+        Assert.Equal(HttpStatusCode.Forbidden, customerResponse.StatusCode);
 
-        response = await _adjuster.DeleteAsync($"/claims/{claim!.Id}", Ct);
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        var adjusterResponse = await _adjuster.DeleteAsync($"/claims/{claim!.Id}", Ct);
+        Assert.Equal(HttpStatusCode.NoContent, adjusterResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task Only_adjusters_can_approve_claims()
+    {
+        var created = await _customer1.PostAsJsonAsync(
+            "/claims",
+            new CreateClaimRequest("POL-123456", "Will delete", 100, DaysAgo(2)),
+            Ct
+        );
+        var claim = await created.Content.ReadFromJsonAsync<ClaimResponse>(_json, Ct);
+
+        var customerResponse = await _customer1.PostAsJsonAsync(
+            $"/claims/{claim!.Id}/approve",
+            new ReviewClaimRequest("Ok from my side"),
+            Ct
+        );
+        Assert.Equal(HttpStatusCode.Forbidden, customerResponse.StatusCode);
+
+        var adjusterResponse = await _adjuster.PostAsJsonAsync(
+            $"/claims/{claim!.Id}/approve",
+            new ReviewClaimRequest("Ok from my side"),
+            Ct
+        );
+        Assert.Equal(HttpStatusCode.OK, adjusterResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task Only_adjusters_can_reject_claims()
+    {
+        var created = await _customer1.PostAsJsonAsync(
+            "/claims",
+            new CreateClaimRequest("POL-123456", "Will delete", 100, DaysAgo(2)),
+            Ct
+        );
+        var claim = await created.Content.ReadFromJsonAsync<ClaimResponse>(_json, Ct);
+
+        var customerResponse = await _customer1.PostAsJsonAsync(
+            $"/claims/{claim!.Id}/reject",
+            new RejectClaimRequest("Ok from my side"),
+            Ct
+        );
+        Assert.Equal(HttpStatusCode.Forbidden, customerResponse.StatusCode);
+
+        var adjusterResponse = await _adjuster.PostAsJsonAsync(
+            $"/claims/{claim!.Id}/reject",
+            new RejectClaimRequest("Ok from my side"),
+            Ct
+        );
+        Assert.Equal(HttpStatusCode.OK, adjusterResponse.StatusCode);
     }
 
     [Fact]
     public async Task Deleted_claim_remains_in_database_but_only_marked_as_Deleted_and_not_listed()
     {
-        var created = await _customer.PostAsJsonAsync("/claims", new CreateClaimRequest("POL-123456", "Will mark as deleted", 1000, DaysAgo(2)), Ct);
+        var created = await _customer1.PostAsJsonAsync(
+            "/claims",
+            new CreateClaimRequest("POL-123456", "Will mark as deleted", 1000, DaysAgo(2)),
+            Ct
+        );
         var claim = await created.Content.ReadFromJsonAsync<ClaimResponse>(_json, Ct);
 
         var deleted = await _adjuster.DeleteAsync($"/claims/{claim!.Id}", Ct);
         Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
 
         // list should not contain it (because by default database filters out with Deleted status)
-        var list = await _customer.GetFromJsonAsync<List<ClaimResponse>>("/claims", _json, Ct);
+        var list = await _customer1.GetFromJsonAsync<List<ClaimResponse>>("/claims", _json, Ct);
         Assert.NotNull(list);
         Assert.DoesNotContain(list, c => c.Id == claim.Id);
 
