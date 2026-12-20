@@ -6,7 +6,9 @@ using ClaimFlow.Api.Features.Claims;
 using ClaimFlow.Api.Features.Policies;
 using ClaimFlow.Api.Infrastructure;
 using ClaimFlow.Api.Security;
+using Microsoft.CodeAnalysis.Options;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -100,6 +102,17 @@ if (app.Environment.IsDevelopment())
 
 app.MapGet("/", () => "ClaimFlow API is running");
 app.MapGet("/health", () => Results.Ok(new { Status = "Healthy", CheckedAt = DateTimeOffset.UtcNow }));
+app.MapGet(
+    "/settings",
+    (IOptions<ClaimRulesOptions> claimRulesOptions, IOptions<ApiProtectionOptions> apiProtectionOptions) =>
+    {
+        return new Dictionary<string, object>
+        {
+            [ClaimRulesOptions.SectionName] = claimRulesOptions,
+            [ApiProtectionOptions.SectionName] = apiProtectionOptions,
+        };
+    }
+);
 
 app.MapClaimEndpoints();
 app.MapPolicyEndpoints();
