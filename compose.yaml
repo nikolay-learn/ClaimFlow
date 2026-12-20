@@ -1,3 +1,7 @@
+# Everything:     docker compose up --build
+# Database only:  docker compose up -d postgres (then: dotnet run --project src/ClaimFlow.Api)
+# Stop:           docker compose down
+
 services:
   postgres:
     image: postgres:18
@@ -9,6 +13,32 @@ services:
       - "5432:5432"
     volumes:
       - claimflow-db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U claimflow -d claimflow"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    image: claimflow-api:dev
+    ports:
+      - "8080:8080"
+    environment:
+      # Development settings (Scalar UI, dev tokens, automigrations and seed)
+      ASPNETCORE_ENVIRONMENT: Development
+      # Inside the compose network, the database's host name is its service name
+      ConnectionStrings__ClaimsDb: "Host=postgres;Port=5432;Database=claimflow;Username=claimflow;Password=dev-only-pw"
+    volumes:
+      # Tokens from 'dotnet user-jwts' are signed with the same key stored in your user secrets,
+      # so container mounts the same dir in read-only mode for development purposes
+      # For .NET 8+ non-root 'app' user (most common)
+      - ${USER_SECRETS_DIR:-~/.microsoft/usersecrets/}:/home/app/.microsoft/usersecrets:ro
+      # fallback if running 'root' user
+      # - ${USER_SECRETS_DIR:-~/.microsoft/usersecrets/}:/root/.microsoft/usersecrets:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
   
 volumes:
   claimflow-db:

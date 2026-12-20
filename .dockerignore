@@ -1,17 +1,15 @@
-**/bin
-**/obj
-**/Properties/
+# Keep the build context small and free of local state: Docker sends all of it to the builder.
+**/bin/
+**/obj/
 .git/
 .github/
 .vs/
 .vscode/
 .idea/
+**/*.user
 tests/
 docs/
 db/
-**/Dockerfile*
-**/compose.yaml
-**/appsettings.Development.json
-**/*.sln
-**/*.user
-**/*.md
+*.md
+compose.yaml
+Dockerfile

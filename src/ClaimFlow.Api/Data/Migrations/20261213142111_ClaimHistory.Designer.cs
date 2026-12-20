@@ -160,7 +160,7 @@ namespace ClaimFlow.Api.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("poicies", null, t =>
+                    b.ToTable("policies", null, t =>
                         {
                             t.HasCheckConstraint("ck_policies_dates", "\"EndDate\" >= \"StartDate\"");
 

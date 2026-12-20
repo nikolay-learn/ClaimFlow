@@ -10,9 +10,11 @@ COPY src/ src/
 # Then publish
 RUN dotnet publish src/ClaimFlow.Api/ClaimFlow.Api.csproj --configuration Release --no-restore --output /app
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled AS runtime
+# FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 COPY --from=build /app .
 
 EXPOSE 8080
+USER $APP_UID
 ENTRYPOINT [ "dotnet", "ClaimFlow.Api.dll" ]
