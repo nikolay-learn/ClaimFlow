@@ -1,0 +1,17 @@
+**/bin
+**/obj
+**/Properties/
+.git/
+.github/
+.vs/
+.vscode/
+.idea/
+tests/
+docs/
+db/
+**/Dockerfile*
+**/compose.yaml
+**/appsettings.Development.json
+**/*.sln
+**/*.user
+**/*.md
