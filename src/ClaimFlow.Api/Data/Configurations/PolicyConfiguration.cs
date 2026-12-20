@@ -11,7 +11,7 @@ public sealed class PolicyConfiguration : IEntityTypeConfiguration<Policy>
     public void Configure(EntityTypeBuilder<Policy> builder)
     {
         builder.ToTable(
-            "poicies",
+            "policies",
             table =>
             {
                 table.HasCheckConstraint("ck_policies_dates", "\"EndDate\" >= \"StartDate\"");

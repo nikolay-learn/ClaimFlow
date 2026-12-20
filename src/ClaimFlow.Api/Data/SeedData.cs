@@ -5,6 +5,7 @@ namespace ClaimFlow.Api.Data;
 
 public static class SeedData
 {
+    // For development, name should also match to one inside user secrets
     public static class Names
     {
         public const string Adjuster = "adjuster-1";

@@ -12,7 +12,7 @@ public partial class PolicyHolderUser : Migration
     {
         migrationBuilder.AddColumn<string>(
             name: "HolderUserId",
-            table: "poicies",
+            table: "policies",
             type: "character varying(128)",
             maxLength: 128,
             nullable: false,
@@ -23,6 +23,6 @@ public partial class PolicyHolderUser : Migration
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.DropColumn(name: "HolderUserId", table: "poicies");
+        migrationBuilder.DropColumn(name: "HolderUserId", table: "policies");
     }
 }
