@@ -5,6 +5,7 @@ using ClaimFlow.Api.Domain;
 using ClaimFlow.Api.Features.Claims;
 using ClaimFlow.Api.Features.Policies;
 using ClaimFlow.Api.Infrastructure;
+using ClaimFlow.Api.Infrastructure.Health;
 using ClaimFlow.Api.Security;
 using Microsoft.CodeAnalysis.Options;
 using Microsoft.EntityFrameworkCore;
@@ -43,6 +44,8 @@ builder
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
+var healthChecks = builder.Services.AddHealthChecks();
+
 string? claimsDb = builder.Configuration.GetConnectionString("ClaimsDb");
 bool useDatabase = !string.IsNullOrWhiteSpace(claimsDb);
 if (useDatabase)
@@ -54,6 +57,8 @@ if (useDatabase)
     );
     builder.Services.AddScoped<IClaimRepository, EfClaimRepository>();
     builder.Services.AddScoped<IPolicyRepository, EfPolicyRepository>();
+
+    healthChecks.AddCheck<DatabaseHealthCheck>("database", tags: [HealthEndpoints.ReadyTag], timeout: TimeSpan.FromSeconds(3));
 }
 else
 {
@@ -101,7 +106,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapGet("/", () => "ClaimFlow API is running");
-app.MapGet("/health", () => Results.Ok(new { Status = "Healthy", CheckedAt = DateTimeOffset.UtcNow }));
 app.MapGet(
     "/settings",
     (IOptions<ClaimRulesOptions> claimRulesOptions, IOptions<ApiProtectionOptions> apiProtectionOptions) =>
@@ -116,5 +120,6 @@ app.MapGet(
 
 app.MapClaimEndpoints();
 app.MapPolicyEndpoints();
+app.MapClaimFlowHealthChecks();
 
 app.Run();

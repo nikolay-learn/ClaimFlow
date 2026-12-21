@@ -20,7 +20,7 @@ public class SecurityReviewTests(ClaimFlowApiFactory factory) : BaseIntegrationT
     [Fact]
     public void Every_endpoint_requires_sign_in_unless_is_public()
     {
-        string[] publicByDesign = ["/", "/health", "/settings"];
+        string[] publicByDesign = ["/", "/health/live", "/health/ready", "/settings"];
 
         var unprotected = factory
             .Services.GetRequiredService<EndpointDataSource>()
