@@ -20,7 +20,10 @@ public sealed class RequestTimingMiddleware(RequestDelegate next, ILogger<Reques
             {
                 context.Response.Headers[CorrelationHeader] = correlationId;
                 TimeSpan elapsed = Stopwatch.GetElapsedTime(startedAt);
-                context.Response.Headers["X-Response-Time-Ms"] = elapsed.TotalMilliseconds.ToString("0.0", CultureInfo.CurrentCulture);
+                context.Response.Headers["X-Response-Time-Ms"] = elapsed.TotalMilliseconds.ToString(
+                    "0.0",
+                    CultureInfo.CurrentCulture
+                );
                 return Task.CompletedTask;
             });
 
@@ -31,7 +34,20 @@ public sealed class RequestTimingMiddleware(RequestDelegate next, ILogger<Reques
             finally
             {
                 TimeSpan elapsed = Stopwatch.GetElapsedTime(startedAt);
-                logger.RequestCompleted(context.Request.Method, context.Request.Path, context.Response.StatusCode, elapsed.TotalMilliseconds);
+
+                bool routineHealthCheck =
+                    context.Request.Path.StartsWithSegments("/health") && context.Response.StatusCode == StatusCodes.Status200OK;
+
+                // load balancer calls /health every few seconds: log only when it isn't OK
+                if (!routineHealthCheck)
+                {
+                    logger.RequestCompleted(
+                        context.Request.Method,
+                        context.Request.Path,
+                        context.Response.StatusCode,
+                        elapsed.TotalMilliseconds
+                    );
+                }
             }
         }
     }
