@@ -19,7 +19,7 @@ public static class ServiceDefaultsExtensions
     public const string ReadyTag = "ready";
     public const string LiveTag = "live";
 
-    private const string HealthEndpointPath = "/health";
+    private const string _healthEndpointPath = "/health";
 
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder)
         where TBuilder : IHostApplicationBuilder
@@ -72,7 +72,7 @@ public static class ServiceDefaultsExtensions
                     .AddSource("Npgsql")
                     .AddAspNetCoreInstrumentation(tracing =>
                         // Exclude health check requests from tracing
-                        tracing.Filter = context => !context.Request.Path.StartsWithSegments(HealthEndpointPath)
+                        tracing.Filter = context => !context.Request.Path.StartsWithSegments(_healthEndpointPath)
                     )
                     // Uncomment the following line to enable gRPC instrumentation (requires the OpenTelemetry.Instrumentation.GrpcNetClient package)
                     //.AddGrpcClientInstrumentation()
