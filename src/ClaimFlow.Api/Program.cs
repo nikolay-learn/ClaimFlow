@@ -58,7 +58,11 @@ if (useDatabase)
     builder.Services.AddScoped<IClaimRepository, EfClaimRepository>();
     builder.Services.AddScoped<IPolicyRepository, EfPolicyRepository>();
 
-    healthChecks.AddCheck<DatabaseHealthCheck>("database", tags: [HealthEndpoints.ReadyTag], timeout: TimeSpan.FromSeconds(3));
+    healthChecks.AddCheck<DatabaseHealthCheck>(
+        "database",
+        tags: [ServiceDefaultsExtensions.ReadyTag],
+        timeout: TimeSpan.FromSeconds(3)
+    );
 }
 else
 {
@@ -72,6 +76,8 @@ builder
     .BindConfiguration(ApiProtectionOptions.SectionName)
     .ValidateDataAnnotations()
     .ValidateOnStart();
+
+builder.AddServiceDefaults();
 
 var app = builder.Build();
 
@@ -120,6 +126,8 @@ app.MapGet(
 
 app.MapClaimEndpoints();
 app.MapPolicyEndpoints();
-app.MapClaimFlowHealthChecks();
+app.MapDefaultEndpoints();
+
+// app.MapClaimFlowHealthChecks();
 
 app.Run();
