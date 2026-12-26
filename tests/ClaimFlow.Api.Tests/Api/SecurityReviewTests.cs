@@ -87,7 +87,7 @@ public class SecurityReviewTests(ClaimFlowApiFactory factory) : BaseIntegrationT
         Assert.Equal(HttpStatusCode.Created, success.StatusCode);
         Assert.NotNull(claim);
         Assert.Equal(request.PolicyNumber, claim.PolicyNumber);
-        Assert.Equal(request.Description, claim.Description);
+        Assert.Equal(request.LossDescription, claim.Description);
         Assert.Equal(request.ClaimedAmount, claim.ClaimAmount);
         Assert.Equal(SeedData.Names.Customer2, claim.SubmittedBy);
     }

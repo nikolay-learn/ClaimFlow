@@ -10,7 +10,7 @@ namespace ClaimFlow.Api.Features.Claims;
 
 public sealed record CreateClaimRequest(
     [Required, RegularExpression(@"^POL-\d{6}$", ErrorMessage = "Policy number must look like POL-123456")] string PolicyNumber,
-    [Required, StringLength(2000, MinimumLength = 10)] string Description,
+    [Required, StringLength(2000, MinimumLength = 10)] string LossDescription,
     [Range(0.01, 100000)] decimal ClaimedAmount,
     DateOnly IncidentDate
 ) : IValidatableObject

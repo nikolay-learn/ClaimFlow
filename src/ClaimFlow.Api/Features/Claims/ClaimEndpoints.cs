@@ -117,7 +117,7 @@ public static class ClaimEndpoints
         var claim = new Claim
         {
             PolicyNumber = request.PolicyNumber,
-            LossDescription = request.Description,
+            LossDescription = request.LossDescription,
             ClaimedAmount = request.ClaimedAmount,
             IncidentDate = request.IncidentDate,
             SubmittedBy = user.Id,
