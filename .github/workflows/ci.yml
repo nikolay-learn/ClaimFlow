@@ -49,7 +49,7 @@ jobs:
           --no-build --configuration Release --output artifacts/migrate.sql
 
       - name: Upload the SQL script
-        uses: actions/upload-artifacts@v7
+        uses: actions/upload-artifact@v7
         with:
           name: migrate-sql
           path: artifacts/migrate.sql
