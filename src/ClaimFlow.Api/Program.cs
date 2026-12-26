@@ -79,13 +79,22 @@ builder
 
 builder.AddServiceDefaults();
 
+builder
+    .Services.AddOptions<DatabaseOptions>()
+    .BindConfiguration(DatabaseOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
 var app = builder.Build();
 
 app.Logger.StorageSelected(useDatabase ? "PostgreSQL" : "in-memory");
 
-if (useDatabase && (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing")))
+var databaseOptions =
+    app.Configuration.GetSection(DatabaseOptions.SectionName).Get<DatabaseOptions>() //
+    ?? new DatabaseOptions();
+if (useDatabase)
 {
-    await DatabaseInitializer.MigrateAndSeedAsync(app.Services);
+    await DatabaseInitializer.InitializeAsync(app.Services, databaseOptions);
 }
 
 app.UseMiddleware<RequestTimingMiddleware>();

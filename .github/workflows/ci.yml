@@ -37,6 +37,23 @@ jobs:
       - name: Run tests
         run: dotnet test --no-build --configuration Release
 
+      - name: Restore .NET tools
+        run: dotnet tool restore
+
+      - name: Check that migrations match the model
+        run: dotnet ef migrations has-pending-model-changes --project src/ClaimFlow.Api --no-build --configuration Release
+
+      - name: Write the SQL migration script for review
+        run: >
+          dotnet ef migrations script --idempotent --project src/ClaimFlow.Api
+          --no-build --configuration Release --output artifacts/migrate.sql
+
+      - name: Upload the SQL script
+        uses: actions/upload-artifacts@v7
+        with:
+          name: migrate-sql
+          path: artifacts/migrate.sql
+
       - name: Check for vulnerable packages
         run: |
           dotnet package list --vulnerable --include-transitive --format json > vulnerable.json
