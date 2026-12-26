@@ -18,6 +18,8 @@ public sealed class ClaimFlowApiFactory : WebApplicationFactory<Program>, IAsync
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:ClaimsDb", _database.GetConnectionString());
+        builder.UseSetting("Database:MigrateOnStartup", "true");
+        builder.UseSetting("Database:SeedSampleData", "true");
 
         // replace JWT validation with the test scheme for every request
         builder.ConfigureTestServices(services =>

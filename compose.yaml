@@ -19,6 +19,16 @@ services:
       timeout: 3s
       retries: 10
 
+  migrate:
+    build:
+      context: .
+      target: migrations
+    image: claimflow-migrations:dev
+    command: ["--connection", "Host=postgres;Port=5432;Database=claimflow;Username=claimflow;Password=dev-only-pw"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   api:
     build: .
     image: claimflow-api:dev
@@ -27,6 +37,7 @@ services:
     environment:
       # Development settings (Scalar UI, dev tokens, automigrations and seed)
       ASPNETCORE_ENVIRONMENT: Development
+      Database__MigrateOnStartup: "false"   # the migrate service did it, as in production
       # Inside the compose network, the database's host name is its service name
       ConnectionStrings__ClaimsDb: "Host=postgres;Port=5432;Database=claimflow;Username=claimflow;Password=dev-only-pw"
     volumes:
@@ -34,11 +45,9 @@ services:
       # so container mounts the same dir in read-only mode for development purposes
       # For .NET 8+ non-root 'app' user (most common)
       - ${USER_SECRETS_DIR:-~/.microsoft/usersecrets/}:/home/app/.microsoft/usersecrets:ro
-      # fallback if running 'root' user
-      # - ${USER_SECRETS_DIR:-~/.microsoft/usersecrets/}:/root/.microsoft/usersecrets:ro
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully   # the schema is up to date before we start
   
 volumes:
   claimflow-db:

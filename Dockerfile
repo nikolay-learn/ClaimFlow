@@ -11,6 +11,20 @@ COPY src/ src/
 # Then publish
 RUN dotnet publish src/ClaimFlow.Api/ClaimFlow.Api.csproj --configuration Release --no-restore --output /app
 
+# --- Optional stages: the migration bundle. Only built when asked for:
+#       docker build --target migrations -t claimflow-migrations .
+FROM build AS migrations-build
+COPY dotnet-tools.json .
+RUN dotnet tool restore
+RUN dotnet ef migrations bundle --project src/ClaimFlow.Api --configuration Release \
+    --self-contained --output /migrations/efbundle
+
+# Self-contained, so it needs no .NET-runtime; just OS libraries .NET dependes on.
+FROM mcr.microsoft.com/dotnet/runtime-deps:10.0-noble-chiseled AS migrations
+WORKDIR /migrations
+COPY --from=migrations-build /migrations/efbundle .
+ENTRYPOINT [ "./efbundle" ]
+
 # FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled AS runtime
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
