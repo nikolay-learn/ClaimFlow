@@ -22,7 +22,10 @@ public sealed record CreateClaimRequest(
 
         if (ClaimedAmount > rules.MaxClaimAmount)
         {
-            yield return new ValidationResult($"Claims above {rules.MaxClaimAmount:NO} go through the large-loss process.", [nameof(ClaimedAmount)]);
+            yield return new ValidationResult(
+                $"Claims above {rules.MaxClaimAmount:NO} go through the large-loss process.",
+                [nameof(ClaimedAmount)]
+            );
         }
 
         if (IncidentDate > today)
@@ -48,7 +51,8 @@ public sealed record ReviewClaimRequest(string? Note = null) : IValidatableObjec
     }
 };
 
-public sealed record RejectClaimRequest([Required, StringLength(int.MaxValue, MinimumLength = 5)] string Reason) : IValidatableObject
+public sealed record RejectClaimRequest([Required, StringLength(int.MaxValue, MinimumLength = 5)] string Reason)
+    : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
@@ -80,7 +84,7 @@ public sealed record ClaimResponse(
         new(
             claim.Id,
             claim.PolicyNumber,
-            claim.Description,
+            claim.LossDescription,
             claim.ClaimedAmount,
             claim.IncidentDate,
             claim.Status,
@@ -92,7 +96,12 @@ public sealed record ClaimResponse(
 
 public sealed record ClaimEventResponse(ClaimStatus From, ClaimStatus To, string By, string? Note, DateTimeOffset At);
 
-public sealed record ClaimHistoryResponse(Guid ClaimId, string SubmittedBy, DateTimeOffset SubmittedAt, IReadOnlyList<ClaimEventResponse> Changes)
+public sealed record ClaimHistoryResponse(
+    Guid ClaimId,
+    string SubmittedBy,
+    DateTimeOffset SubmittedAt,
+    IReadOnlyList<ClaimEventResponse> Changes
+)
 {
     public static ClaimHistoryResponse From(Claim claim) =>
         new(

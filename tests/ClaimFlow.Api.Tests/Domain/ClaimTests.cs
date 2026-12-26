@@ -9,7 +9,7 @@ public class ClaimTests
         new()
         {
             PolicyNumber = "POL-123456",
-            Description = "Water leak in the bathroom ceiling",
+            LossDescription = "Water leak in the bathroom ceiling",
             ClaimedAmount = 900m,
             IncidentDate = new DateOnly(2026, 10, 1),
             SubmittedBy = "customer",

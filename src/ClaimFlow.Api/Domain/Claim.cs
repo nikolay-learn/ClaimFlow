@@ -9,7 +9,7 @@ public sealed class Claim
     public Guid Id { get; private init; } = Guid.CreateVersion7();
 
     public required string PolicyNumber { get; init; }
-    public required string Description { get; init; }
+    public required string LossDescription { get; init; }
     public decimal ClaimedAmount { get; init; }
     public DateOnly IncidentDate { get; init; }
     public ClaimStatus Status { get; private set; } = ClaimStatus.Submitted;

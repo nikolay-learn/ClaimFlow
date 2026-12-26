@@ -75,7 +75,7 @@ public static class SeedData
         var windshield = new Claim
         {
             PolicyNumber = "POL-654321",
-            Description = "Cracked window by a flying stone",
+            LossDescription = "Cracked window by a flying stone",
             ClaimedAmount = 480.00m,
             IncidentDate = new DateOnly(2026, 9, 14),
             SubmittedBy = Names.Customer1,
@@ -86,7 +86,7 @@ public static class SeedData
         var bumper = new Claim
         {
             PolicyNumber = "POL-654321",
-            Description = "Rear bumper damaged in a parking lot",
+            LossDescription = "Rear bumper damaged in a parking lot",
             ClaimedAmount = 1_250.00m,
             IncidentDate = new DateOnly(2026, 10, 20),
             SubmittedBy = Names.Customer1,
@@ -97,7 +97,7 @@ public static class SeedData
         var flood = new Claim
         {
             PolicyNumber = "POL-300555",
-            Description = "Basement flooded after a burst pipe",
+            LossDescription = "Basement flooded after a burst pipe",
             ClaimedAmount = 7_900.00m,
             IncidentDate = new DateOnly(2026, 8, 2),
             SubmittedBy = Names.Adjuster,
@@ -108,7 +108,7 @@ public static class SeedData
         yield return new Claim
         {
             PolicyNumber = "POL-420017",
-            Description = "Laptop stolen from a locked car",
+            LossDescription = "Laptop stolen from a locked car",
             ClaimedAmount = 2_100.00m,
             IncidentDate = new DateOnly(2026, 10, 1),
             SubmittedBy = Names.Customer2,
@@ -117,7 +117,7 @@ public static class SeedData
         yield return new Claim
         {
             PolicyNumber = "POL-300555",
-            Description = "Roof tiles blown off during a storm",
+            LossDescription = "Roof tiles blown off during a storm",
             ClaimedAmount = 3_400.00m,
             IncidentDate = new DateOnly(2026, 10, 11),
             SubmittedBy = Names.Customer3,

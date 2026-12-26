@@ -94,7 +94,10 @@ public static class ClaimEndpoints
         if (policy is null || !user.CanUse(policy))
         {
             return TypedResults.ValidationProblem(
-                new Dictionary<string, string[]> { [nameof(request.PolicyNumber)] = [$"Policy {request.PolicyNumber} does not exist."] }
+                new Dictionary<string, string[]>
+                {
+                    [nameof(request.PolicyNumber)] = [$"Policy {request.PolicyNumber} does not exist."],
+                }
             );
         }
 
@@ -114,7 +117,7 @@ public static class ClaimEndpoints
         var claim = new Claim
         {
             PolicyNumber = request.PolicyNumber,
-            Description = request.Description,
+            LossDescription = request.Description,
             ClaimedAmount = request.ClaimedAmount,
             IncidentDate = request.IncidentDate,
             SubmittedBy = user.Id,
@@ -255,4 +258,10 @@ public sealed record ClaimStatsRow(ClaimStatus Status, int Count, decimal TotalC
 
 public sealed record DashboardResponse(int Submitted, int InReview);
 
-public sealed record PayoutEstimateResponse(Guid ClaimId, decimal ClaimedAmount, decimal Deductible, decimal CoverageLimit, decimal EstimatedPayout);
+public sealed record PayoutEstimateResponse(
+    Guid ClaimId,
+    decimal ClaimedAmount,
+    decimal Deductible,
+    decimal CoverageLimit,
+    decimal EstimatedPayout
+);

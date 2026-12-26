@@ -41,7 +41,7 @@ public class SecurityReviewTests(ClaimFlowApiFactory factory) : BaseIntegrationT
         var hackedClaim = new Claim
         {
             PolicyNumber = "POL-123456",
-            Description = "Policy with excessive fields",
+            LossDescription = "Policy with excessive fields",
             ClaimedAmount = 500,
             SubmittedBy = "first-hacker-on-the-earch",
             IncidentDate = DaysAgo(2),

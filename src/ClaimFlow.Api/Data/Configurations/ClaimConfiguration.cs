@@ -14,7 +14,7 @@ public sealed class ClaimConfiguration : IEntityTypeConfiguration<Claim>
         builder.Property(c => c.Id).ValueGeneratedNever();
 
         builder.Property(c => c.PolicyNumber).HasMaxLength(10).IsRequired();
-        builder.Property(c => c.Description).HasMaxLength(2000).IsRequired();
+        builder.Property(c => c.LossDescription).HasMaxLength(2000).IsRequired();
         builder.Property(c => c.ClaimedAmount).HasPrecision(18, 2);
         builder.Property(c => c.IncidentDate);
         builder.Property(c => c.ReviewerNote).HasMaxLength(500);
